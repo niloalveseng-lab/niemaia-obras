@@ -100,6 +100,7 @@ function graficosTop5(T) {
 }
 /* números que contam até o valor (respeita reduced-motion) */
 function contar(raiz) {
+  if (!raiz) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   $$('[data-conta]', raiz).forEach(el => { const alvo = Number(el.dataset.conta), f = el.dataset.fmt; if (!isFinite(alvo) || !alvo) return;
     const fmt = v => f === 'brl' ? brl(v) : f === 'pct' ? pct(v) : nf(Math.round(v), 0), t0 = performance.now(), fim = el.textContent;
