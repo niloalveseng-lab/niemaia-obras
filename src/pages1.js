@@ -40,6 +40,72 @@ async function dadosPainel() {
   ]);
   return { itens, eap, rdos, efet, serv, cbuq, eqs, est, meds, docs, custos, cert, func, hprev, R: R || {}, diesel: diesel || [], dpreco: dpreco || [] };
 }
+/* ---------- Resumo executado × planilha orçamentária: 5 itens mais executados e média diária ---------- */
+const COR_TOP = { claro: ['#f47230', '#257de0', '#00b894', '#f2a600', '#ee7fac'], escuro: ['#e76624', '#338ced', '#00a888', '#d28e05', '#e24d8b'] };   /* paleta validada (CVD/contraste) */
+function resumoTop5(D, K) {
+  const prod = {}, dias = new Set();   /* produção diária por item (memória de cálculo) */
+  D.serv.forEach(s => { const d = s.rdo && s.rdo.data, id = s.orcamento_item_id; if (!d || !id || !K.itensMap[id]) return; dias.add(d); (prod[id] = prod[id] || {})[d] = (prod[id][d] || 0) + (Number(s.quantidade) || 0); });
+  const vExe = i => { const c = num(i.qtd_contratada), e = Number(i.qtd_executada) || 0; return (c > 0 ? Math.min(e, c) : e) * (Number(i.preco_unitario) || 0); };
+  const exe = D.itens.filter(i => Number(i.qtd_executada) > 0);
+  const top = exe.slice().sort((a, b) => vExe(b) - vExe(a) || b.qtd_executada - a.qtd_executada).slice(0, 5).map(i => {
+    const p = prod[i.id] || {}, nd = Object.keys(p).length, c = num(i.qtd_contratada);
+    const media = nd ? Number(i.qtd_executada) / nd : null, saldo = c > 0 ? Math.max(0, c - i.qtd_executada) : null;
+    return { i, v: vExe(i), p, nd, c, media, pc: c > 0 ? 100 * i.qtd_executada / c : null, faltam: media && saldo !== null ? Math.ceil(saldo / media) : null };
+  });
+  const ds = [...dias].sort();
+  const valorDia = d => soma(Object.keys(prod), id => (prod[id][d] || 0) * (Number(K.itensMap[id].preco_unitario) || 0));
+  const totProd = soma(ds, valorDia);
+  return { top, ds, valorDia, totProd, mediaDia: ds.length ? totProd / ds.length : null, orc: soma(D.itens, i => i.valor_contratado), exeTot: soma(exe, vExe), nExe: exe.length, nItens: D.itens.length };
+}
+function htmlTop5(T, K) {
+  if (!T.nItens) return '';
+  const un = i => h(i.unidade || ''), cores = COR_TOP[document.documentElement.dataset.tema === 'escuro' ? 'escuro' : 'claro'];
+  const pOrc = T.orc ? 100 * T.exeTot / T.orc : null;
+  return `<section class="card top5" aria-labelledby="t5h">
+   <div class="card-h"><h3 id="t5h">Executado × planilha orçamentária</h3><a class="lk" href="#orcamento">Planilha →</a></div>
+   <div class="t5-resumo">
+    <div><span>Executado</span><b data-conta="${T.exeTot}" data-fmt="brl">${brl(T.exeTot)}</b><small>de ${brl(T.orc)} da planilha</small></div>
+    <div><span>% da planilha</span><b data-conta="${pOrc ?? 0}" data-fmt="pct">${pct(pOrc)}</b>${barra(pOrc)}</div>
+    <div><span>Média diária de produção</span><b data-conta="${T.mediaDia ?? 0}" data-fmt="brl">${T.mediaDia !== null ? brl(T.mediaDia) : '–'}</b><small>${T.ds.length} dia(s) com produção lançada</small></div>
+    <div><span>Itens com execução</span><b data-conta="${T.nExe}" data-fmt="int">${T.nExe}</b><small>de ${T.nItens} itens da planilha</small></div>
+   </div>
+   ${T.top.length ? `<div class="t5-grid">
+    <div class="gbox t5-graf"><canvas id="cT5"></canvas></div>
+    <ol class="t5-itens">${T.top.map((x, k) => `<li style="--c:${cores[k]}">
+      <div class="t5-cab"><em>${k + 1}</em><b title="${h(x.i.descricao)}">${h(x.i.descricao)}</b></div>
+      <div class="t5-num"><span><b>${nf(x.i.qtd_executada, 2)}</b> ${un(x.i)}${x.c > 0 ? ` de ${nf(x.c, 2)} ${un(x.i)}` : ''}</span><strong>${x.pc !== null ? pct(x.pc) : 'fora da qtd. da planilha'}</strong></div>
+      <div class="t5-barra"><i style="--w:${Math.min(100, x.pc ?? 0)}%"></i></div>
+      <dl><div><dt>Média diária</dt><dd>${x.media !== null ? nf(x.media, 1) + ' ' + un(x.i) + '/dia' : '–'}</dd></div><div><dt>Valor executado</dt><dd>${x.v ? brl(x.v) : 'sem preço'}</dd></div><div><dt>No ritmo atual</dt><dd>${x.faltam !== null ? (x.faltam ? `+${x.faltam} dias de produção` : 'concluído') : '–'}</dd></div></dl>
+      <div class="t5-spark"><canvas id="cS5_${k}" height="34" aria-label="Produção diária do item ${k + 1}"></canvas></div>
+    </li>`).join('')}</ol></div>
+   <p class="muted nota">Ranking pelo valor executado (quantidade × preço unitário da planilha). Média diária = quantidade executada ÷ dias com produção lançada na memória de cálculo. "No ritmo atual" = saldo da planilha ÷ média diária.</p>` : '<p class="muted gvazio">Nenhum item com execução ainda. A memória de cálculo é preenchida pelos RDOs aprovados e pelas fichas.</p>'}
+  </section>`;
+}
+function graficosTop5(T) {
+  if (!T.top.length || !$('#cT5')) return;
+  const cores = COR_TOP[document.documentElement.dataset.tema === 'escuro' ? 'escuro' : 'claro'];
+  const lab = []; for (let d = T.ds[0]; d <= T.ds[T.ds.length - 1]; d = addDias(d, 1)) lab.push(d);
+  const curto = s => { const t = s.replace(/\s+/g, ' '); return t.length > 34 ? t.slice(0, 33) + '…' : t; };
+  grafico($('#cT5'), { type: 'bar', data: { labels: lab.map(d => dt(d).slice(0, 5)), datasets: [
+    ...T.top.map((x, k) => ({ label: curto(x.i.descricao), data: lab.map(d => (x.p[d] || 0) * (Number(x.i.preco_unitario) || 0)), _q: lab.map(d => x.p[d] || 0), _u: x.i.unidade, backgroundColor: cores[k], borderColor: getComputedStyle(document.body).getPropertyValue('--sup').trim() || '#fff', borderWidth: { top: 2 }, borderSkipped: 'bottom', borderRadius: 3, stack: 's', maxBarThickness: 26 })),
+    ...(T.mediaDia ? [{ type: 'line', label: 'Média diária (todos os itens)', data: lab.map(() => T.mediaDia), borderColor: cor('--txt'), borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, stack: 'm' }] : [])] },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      animation: { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700, easing: 'easeOutQuart', delay: c => c.type === 'data' && c.mode === 'default' ? c.dataIndex * 25 : 0 },
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: 'rectRounded' } }, title: { display: true, text: 'Produção diária em R$ (5 itens mais executados)', align: 'start', color: cor('--sec'), font: { weight: 500 } },
+        tooltip: { filter: x => x.parsed.y > 0, callbacks: { label: x => x.dataset._q ? `${x.dataset.label}: ${nf(x.dataset._q[x.dataIndex], 1)} ${x.dataset._u} · ${brl(x.parsed.y)}` : `${x.dataset.label}: ${brl(x.parsed.y)}`, footer: it => 'Total do dia: ' + brl(T.valorDia(lab[it[0].dataIndex])) } } },
+      scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { callback: brlK } } }, onClick: () => location.hash = '#producaomes' } });
+  T.top.forEach((x, k) => { const c = $('#cS5_' + k); if (!c) return;
+    grafico(c, { type: 'bar', data: { labels: lab.map(d => dt(d).slice(0, 5)), datasets: [{ data: lab.map(d => x.p[d] || 0), backgroundColor: cores[k], borderRadius: 2, maxBarThickness: 8 }] },
+      options: { maintainAspectRatio: false, animation: { duration: 500 }, plugins: { legend: { display: false }, title: { display: false }, tooltip: { callbacks: { label: t => nf(t.parsed.y, 1) + ' ' + x.i.unidade } } }, scales: { x: { display: false }, y: { display: false, beginAtZero: true } } } }); });
+}
+/* números que contam até o valor (respeita reduced-motion) */
+function contar(raiz) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  $$('[data-conta]', raiz).forEach(el => { const alvo = Number(el.dataset.conta), f = el.dataset.fmt; if (!isFinite(alvo) || !alvo) return;
+    const fmt = v => f === 'brl' ? brl(v) : f === 'pct' ? pct(v) : nf(Math.round(v), 0), t0 = performance.now(), fim = el.textContent;
+    const passo = t => { const k = Math.min(1, (t - t0) / 900), e = 1 - Math.pow(1 - k, 4); el.textContent = k < 1 ? fmt(alvo * e) : fim; if (k < 1) requestAnimationFrame(passo); };
+    requestAnimationFrame(passo); });
+}
 function indicadores(D) {
   const o = S.obra, it = D.itens;
   const itensMap = Object.fromEntries(it.map(i => [i.id, i]));
@@ -92,7 +158,7 @@ function alertas(D, K) {
 }
 async function pgPainel(el) {
   const D = await dadosPainel(), K = indicadores(D), o = S.obra;
-  const al = alertas(D, K), CM = camadasVia(D.itens);
+  const al = alertas(D, K), CM = camadasVia(D.itens), T5 = resumoTop5(D, K);
   const sub = (v, x) => v === null || v === undefined ? '–' : x;
   const lit = soma(D.diesel, x => x.litros), dval = soma(D.diesel, x => x.valor);
   el.innerHTML = `<p class="muted" style="margin:-10px 0 14px">${h(o.contratante || 'Contratante a preencher')}${K.termino ? ' · término previsto ' + dt(K.termino) : ''}</p>
@@ -102,6 +168,7 @@ async function pgPainel(el) {
    <div class="kpi"><span>Prazo</span><b>${K.prazoDias ? `${K.decorridos} de ${K.prazoDias} dias` : 'a preencher'}</b>${K.prazoDias ? barra(K.prazoPct) : ''}<small>${K.prazoDias ? pct(K.prazoPct) + ' do prazo' + (K.termino ? ' · fim ' + dt(K.termino) : '') : 'informe data de início/OS e prazo em Obras'}</small></div>
    <div class="kpi"><span>Saldo do contrato</span><b>${sub(K.saldo, brl(K.saldo))}</b><small>contrato ${K.valorContr ? brl(K.valorContr) : '–'}${K.aditivo ? ' (aditivos ' + brl(K.aditivo) + ')' : ''}</small></div>
   </div>
+  ${htmlTop5(T5, K)}
   <div class="g2 painel-topo">
    <div class="card via-card"><div class="card-h"><h3>Seção da via – avanço por camada</h3><a class="lk" href="#orcamento">Orçamento →</a></div>
     ${CM.length ? `<div class="via3d" aria-hidden="true"><div class="via-cena">${CM.map((c, i) => `<div class="camada c-${c.k}" style="--i:${i};--p:${Math.min(100, c.p || 0)}%"><i></i></div>`).join('')}</div></div>
@@ -117,7 +184,7 @@ async function pgPainel(el) {
   </div>
   <div class="painel-abas"></div>
   <details class="card"><summary><h3 style="display:inline">Itens do contrato (${D.itens.length})</h3></summary><div class="tw"><table class="grid"><thead><tr><th>Descrição</th><th>Un</th><th class="n">Contratado</th><th class="n">Executado</th><th class="n">%</th><th class="n">Medido</th><th class="n">Saldo</th></tr></thead><tbody>${D.itens.map(i => `<tr><td>${h(i.descricao)}</td><td>${h(i.unidade)}</td><td class="n">${nf(i.qtd_contratada)}</td><td class="n">${nf(i.qtd_executada)}</td><td class="n">${pct(i.perc_executado)}</td><td class="n">${nf(i.qtd_medida_total)}</td><td class="n">${nf(i.qtd_saldo)}</td></tr>`).join('') || '<tr><td colspan="7" class="vazio">Orçamento sem itens. Importe a planilha vencedora em Orçamento.</td></tr>'}</tbody></table></div></details>`;
-  viaTilt($('.via3d', el));
+  viaTilt($('.via3d', el)); graficosTop5(T5); contar($('.top5', el));
   const lista = [
     { t: 'Execução', f: c => abaExecucao(c, D, K) },
     ...(pode('custos') ? [{ t: 'Custos', f: c => abaCustos(c, D, K) }] : []),
