@@ -217,6 +217,8 @@ async function pgEquip(el) {
         { k: 'propriedade', l: 'Propriedade', t: 'sel', o: L.propriedade, req: true, def: 'proprio' }, { k: 'locador', l: 'Locador' }, { k: 'horimetro_atual', l: 'Horímetro atual', t: 'num', d: 1 }, { k: 'proxima_manutencao_horimetro', l: 'Próx. manutenção (horímetro)', t: 'num', d: 1 },
         { k: 'status', l: 'Situação', t: 'sel', o: L.status_eq, badge: true, req: true, def: 'operando' }, { k: 'observacao', l: 'Observação', t: 'area', w: 'wf', formOnly: true }] }) },
     { t: 'Pátio 3D', f: c => patio3d(c) },
+    { t: 'Consumo', f: c => consumoEquip(c) },
+    { t: 'Alertas', f: c => alertasEquip(c) },
     { t: 'Manutenções', f: c => crud(c, { table: 'manutencoes', title: 'Manutenções de equipamentos', doc: 'MANUTENCOES', order: 'data', asc: false, write: 'equip',
       cols: [{ k: 'data', l: 'Data', t: 'date', req: true, def: hoje() }, { k: 'equipamento_id', l: 'Equipamento', t: 'ref', ref: 'equip', req: true, w: 'w2' }, { k: 'tipo', l: 'Tipo', t: 'sel', o: L.manut, req: true }, { k: 'horimetro', l: 'Horímetro', t: 'num', d: 1 }, { k: 'dias_parado', l: 'Dias parado', t: 'num', d: 1, sum: true }, { k: 'descricao', l: 'Serviço executado', t: 'area', w: 'wf' }] }) },
     { t: 'Abastecimento diário', f: c => abastecimentoDia(c) },
@@ -227,7 +229,8 @@ async function pgEquip(el) {
   ];
   if (pode('custos')) ab.splice(1, 0, { t: 'Custo horário', f: c => crud(c, { table: 'equipamentos_custo', pk: 'equipamento_id', title: 'Custo horário dos equipamentos', doc: 'CUSTO_EQUIP', order: 'equipamento_id', write: 'custos',
     cols: [{ k: 'equipamento_id', l: 'Equipamento', t: 'ref', ref: 'equip', req: true, w: 'w2' }, { k: 'custo_hora', l: 'Custo hora (R$)', t: 'money', dica: 'Sem combustível: o diesel entra pelos abastecimentos' }, { k: 'custo_mensal', l: 'Custo mensal (R$)', t: 'money', sum: true }, { k: 'franquia_horas_mes', l: 'Franquia (h/mês)', t: 'num', d: 1 }] }) });
-  abas(el, ab);
+  const ini = S.equipAba ? Math.max(0, ab.findIndex(x => x.t === S.equipAba)) : 0; S.equipAba = null;
+  abas(el, ab, ini);
 }
 async function horasEquip(ini, fim) {
   const [ap, eqs, custo, ab] = await Promise.all([

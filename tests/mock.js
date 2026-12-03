@@ -20,7 +20,7 @@ const DB = {
   custos: [{ id: 'k1', obra_id: 'o1', data: '2026-11-10', categoria: 'material', valor: 1000, orcamento_item_id: 'i2', descricao: 'x' }],
   materiais: [{ id: 'm1', obra_id: 'o1', nome: 'CAP', unidade: 't', estoque_minimo: 10 }], suprimentos_movimentos: [],
   medicoes: [{ id: 'md1', obra_id: 'o1', numero: 1, periodo_inicio: '2026-11-01', periodo_fim: '2026-11-30', status: 'rascunho' }],
-  medicao_itens: [], diesel_precos: [], medicao_documentos: [{ id: 'd1', medicao_id: 'md1', obra_id: 'o1', ordem: 1, documento: 'Relatório resumo', entregue: false }],
+  medicao_itens: [], diesel_precos: [], equip_faixa_consumo: [{ obra_id: 'o1', tipo: 'Rolo compactador', unidade: 'l/h', minimo: 4, maximo: 7, origem: 'teste' }], equip_config: [{ obra_id: 'o1', melosa_capacidade_l: 4000, desvio_media_pct: 20 }], medicao_documentos: [{ id: 'd1', medicao_id: 'md1', obra_id: 'o1', ordem: 1, documento: 'Relatório resumo', entregue: false }],
   documentos_obra: [{ id: 'do1', obra_id: 'o1', ordem: 1, documento: 'ART', status: 'pendente' }],
   contatos: [{ id: 'ct1', obra_id: null, area: 'frota', nome: 'Josué', cargo: 'Encarregado de equipamentos', telefone: '83 99999-0000' }], certidoes: [{ id: 'ce1', tipo: 'INSS', validade: '2026-11-25' }], aditivos: [], auditoria: [{ id: 1, obra_id: 'o1', tabela: 'rdo', acao: 'INSERT', em: '2026-11-20T10:00:00Z', usuario: 'u1' }]
 };
@@ -33,6 +33,7 @@ const view = t => {
   if (t === 'vw_equip_situacao') return DB.equipamentos.map(e => ({ equipamento_id: e.id, obra_id: e.obra_id, prefixo: e.prefixo, descricao: e.descricao, tipo: e.tipo || 'Rolo compactador', propriedade: e.propriedade || 'proprio', status: e.status, horimetro: e.horimetro_atual, odometro: null, ultimo_abastecimento: '2026-11-21', alertas_criticos: 0, alertas_atencao: 1, manutencoes_abertas: 0, situacao: e.status === 'desmobilizado' ? 'desmobilizado' : 'atencao' }));
   if (t === 'vw_equip_consumo_resumo') return DB.equipamentos.map(e => ({ equipamento_id: e.id, obra_id: e.obra_id, prefixo: e.prefixo, unidade: 'l/h', ultimo: 16, mm5: 15.5, media_mes: 15.8, media_total: 16.1, n_intervalos: 4, faixa_min: 13, faixa_max: 21.5 }));
   if (t === 'vw_equip_alertas') return [{ obra_id: 'o1', gravidade: 'atencao', regra: 'consumo_faixa', equipamento_id: 'q1', prefixo: 'RP-01', data: '2026-11-21', detalhe: 'Consumo 25 l/h fora da faixa 13–21,5', valor: 25, tela: 'consumo' }];
+  if (t === 'vw_equip_consumo') return DB.abastecimentos.map(a => ({ ...a, prefixo: 'RP-01', tipo: 'Rolo compactador', hant: 470, dh: 10, litros_h: 60, lh: 6, consumo: 6, unidade: 'l/h', mm5: 6, n_ant: 0, faixa_min: 4, faixa_max: 7, hor_volta: false, sem_horimetro: false }));
   if (t === 'vw_estoque') return DB.materiais.map(m => ({ ...m, saldo: 2, em_pedido: 0 }));
   return DB[t];
 };
