@@ -46,7 +46,7 @@ async function zipComprovantes(rows, nome) {
   const com = rows.filter(r => r.anexo_caminho);
   if (!com.length) return toast('Nenhum comprovante anexado nesta seleção.', 'erro');
   toast(`Baixando ${com.length} comprovante(s)…`);
-  const zip = new JSZip(); const idx = [['Arquivo', 'Data', 'Grupo', 'Tipo', 'Descrição', 'Fornecedor', 'Documento', 'Pagamento', 'Valor (R$)']];
+  await libs('zip'); const zip = new JSZip(); const idx = [['Arquivo', 'Data', 'Grupo', 'Tipo', 'Descrição', 'Fornecedor', 'Documento', 'Pagamento', 'Valor (R$)']];
   for (const [i, r] of com.entries()) {
     const u = await q(sb.storage.from('comprovantes').createSignedUrl(r.anexo_caminho, 600));
     const b = await (await fetch(u.signedUrl)).blob(); const ext = r.anexo_caminho.split('.').pop();

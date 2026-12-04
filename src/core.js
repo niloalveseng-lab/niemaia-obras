@@ -29,7 +29,36 @@ function senhaProvisoria() { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqr
 /* q(): executa a consulta. Leitura (GET) iniciada antes de uma troca de tela/obra/aba é descartada,
    para que um resultado atrasado não seja desenhado na tela nova. */
 const CANCELADO = Object.assign(new Error('Carregamento anterior descartado'), { cancelado: true });
-async function q(p) { const tok = S.nav; const { data, error } = await p; if (p && p.method === 'GET' && tok !== S.nav) throw CANCELADO; if (error) throw error; return data; }
+/* consulta: cancela ao trocar de tela e pagina além do limite de 1.000 linhas do banco (sem isso os totais ficariam truncados sem aviso) */
+const LOTE = 1000;
+async function q(p) {
+  const tok = S.nav, get = p && p.method === 'GET';
+  const pag = get && p.url && typeof p.range === 'function' && !p.url.searchParams.has('limit') && !/pgrst\.object/.test(String((p.headers && (p.headers.Accept || p.headers.accept)) || ''));
+  if (pag && !p.url.searchParams.has('order') && /(^|,)\s*(\*|id)\s*(,|$)/.test(p.url.searchParams.get('select') || '*') && typeof p.order === 'function') p.order('id');
+  let { data, error } = await p;
+  if (get && tok !== S.nav) throw CANCELADO;
+  if (error) throw error;
+  if (pag && Array.isArray(data) && data.length === LOTE) {
+    for (let ini = LOTE; ; ini += LOTE) {
+      const r = await p.range(ini, ini + LOTE - 1);
+      if (tok !== S.nav) throw CANCELADO;
+      if (r.error) throw r.error;
+      data = data.concat(r.data || []);
+      if (!r.data || r.data.length < LOTE) break;
+    }
+  }
+  return data;
+}
+/* bibliotecas pesadas (Excel, PDF, ZIP) fora da abertura: pré-carga em segundo plano após o login; cada uso garante a carga */
+const LIBS = { xlsx: ['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'], zip: ['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'],
+  pdf: ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'] };
+const LIB_OK = { xlsx: () => window.XLSX, zip: () => window.JSZip, pdf: () => window.jspdf && window.jspdf.jsPDF && (!window.jspdf.jsPDF.API || window.jspdf.jsPDF.API.autoTable) };
+const _libP = {};
+const _script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = () => no(new Error('Não foi possível carregar ' + src.split('/').pop() + '. Verifique a conexão.')); document.head.appendChild(s); });
+function libs(...nomes) {
+  return Promise.all(nomes.map(n => LIB_OK[n]() ? null : (_libP[n] = _libP[n] || LIBS[n].reduce((pr, src) => pr.then(() => _script(src)), Promise.resolve()).catch(e => { delete _libP[n]; throw e; }))));
+}
+function preCarregarLibs() { const ir = () => libs('pdf', 'xlsx', 'zip').catch(() => { }); (window.requestIdleCallback || (f => setTimeout(f, 1500)))(ir, { timeout: 4000 }); }
 
 const L = {
   status_obra: { planejamento: 'Planejamento', mobilizacao: 'Mobilização', em_andamento: 'Em andamento', paralisada: 'Paralisada', concluida: 'Concluída' },
@@ -138,6 +167,7 @@ async function opcoesRef(tipo) {
 
 /* ---------- exportação padronizada ---------- */
 function xlsxExport(doc, titulo, head, body, opt = {}) {
+  if (!LIB_OK.xlsx()) { toast('Preparando o Excel…'); return libs('xlsx').then(() => xlsxExport(doc, titulo, head, body, opt)).catch(erro); }
   const topo = [['NIEMAIA SERVIÇOS E EQUIPAMENTOS'], [`Obra: ${S.obra.codigo} – ${S.obra.nome}`], [titulo], [`Emitido em ${agora()} por ${S.me.nome || S.me.email}`], []];
   if (opt.sub) opt.sub.forEach(l => topo.splice(4, 0, [l]));
   const r0 = topo.length;
@@ -156,6 +186,7 @@ function xlsxExport(doc, titulo, head, body, opt = {}) {
   XLSX.writeFile(wb, arq(doc, 'xlsx'));
 }
 function pdfNovo(titulo, paisagem) {
+  if (!LIB_OK.pdf()) { libs('pdf').catch(() => { }); throw new Error('O gerador de PDF ainda está carregando. Clique de novo em alguns segundos.'); }
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ orientation: paisagem ? 'l' : 'p', unit: 'mm', format: 'a4' });
   const P = { doc, titulo, W: doc.internal.pageSize.getWidth(), H: doc.internal.pageSize.getHeight(), y: 32, M: 12 };
@@ -203,6 +234,7 @@ function pdfNovo(titulo, paisagem) {
   return P;
 }
 function tabelaPdf(doc, titulo, head, body, opt = {}) {
+  if (!LIB_OK.pdf()) { toast('Preparando o PDF…'); return libs('pdf').then(() => tabelaPdf(doc, titulo, head, body, opt)).catch(erro); }
   const P = pdfNovo(titulo, opt.paisagem ?? head.length > 6);
   if (opt.sub) opt.sub.forEach(s => P.texto(s, { s: 9.5, dep: 0.5 }));
   if (opt.sub) P.y += 2;
@@ -413,9 +445,17 @@ function abas(el, lista, ini) {
   const ind = $('.tabs-ind', el); let primeira = true;
   const marcar = b => { if (!b) return; if (primeira) { ind.style.transition = 'none'; } ind.style.transform = `translateX(${b.offsetLeft}px) scaleX(${b.offsetWidth})`; if (primeira) { void ind.offsetWidth; ind.style.transition = ''; primeira = false; } b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
   const ir = async i => { S.nav++; $$('.tabs button', el).forEach(b => { b.classList.toggle('at', b.dataset.i == i); b.setAttribute('aria-selected', b.dataset.i == i); }); requestAnimationFrame(() => marcar($(`.tabs button[data-i="${i}"]`, el))); const c = $('.tabc', el); c.innerHTML = '<div class="vazio">Carregando…</div>'; try { await lista[i].f(c); } catch (e) { if (e && e.cancelado) return; erro(e); c.innerHTML = '<div class="vazio">Não foi possível carregar. <button class="lk" onclick="rotear()">Tentar de novo</button></div>'; } };
-  $('.tabs', el).onclick = e => { const b = e.target.closest('button'); if (b) ir(+b.dataset.i); };
+  const tb = $('.tabs', el);
+  /* abas que não cabem: sombra na borda indica que há mais para rolar; a aba escolhida vem para a vista */
+  const bordas = () => { tb.classList.toggle('mais-d', tb.scrollLeft + tb.clientWidth < tb.scrollWidth - 2); tb.classList.toggle('mais-e', tb.scrollLeft > 2); };
+  tb.addEventListener('scroll', bordas, { passive: true }); requestAnimationFrame(bordas);
+  tb.onclick = e => { const b = e.target.closest('button'); if (b) { ir(+b.dataset.i); b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } };
   ir(ini || 0);
 }
+/* tabelas com rolagem horizontal alcançáveis pelo teclado (WCAG 2.1.1) */
+new MutationObserver(() => $$('.tw:not([tabindex])').forEach(t => { if (t.scrollWidth > t.clientWidth + 1) { t.tabIndex = 0; t.setAttribute('role', 'region'); t.setAttribute('aria-label', 'Tabela (role para os lados)'); } })).observe(document.documentElement, { childList: true, subtree: true });
+/* descrição da tela no celular: 2 linhas, toque para ver tudo */
+document.addEventListener('click', e => { const p = e.target.closest('#pg > p.muted:first-child'); if (p) p.classList.toggle('aberta'); });
 
 /* ---------- autenticação e estrutura ---------- */
 /* ================= PÁGINA DE ENTRADA =================
@@ -558,6 +598,7 @@ async function iniciar() {
   window.addEventListener('hashchange', rotear);
   rotear();
   sincronizarPendentes();
+  preCarregarLibs();
 }
 async function trocarObra(id, sem) {
   S.obra = S.obras.find(o => o.id === id); S.ref = {};

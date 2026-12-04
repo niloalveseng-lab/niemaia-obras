@@ -22,7 +22,7 @@ function acharItem(ref, itens) {
 /* RDO em Word (modelo NIEMAIA) → mesma estrutura do JSON */
 async function lerDocxRdo(file) {
   const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
-  const zip = await JSZip.loadAsync(await file.arrayBuffer());
+  await libs('zip'); const zip = await JSZip.loadAsync(await file.arrayBuffer());
   const xml = new DOMParser().parseFromString(await zip.file('word/document.xml').async('string'), 'application/xml');
   const relXml = zip.file('word/_rels/document.xml.rels') ? new DOMParser().parseFromString(await zip.file('word/_rels/document.xml.rels').async('string'), 'application/xml') : null;
   const rel = {}; if (relXml) [...relXml.getElementsByTagName('Relationship')].forEach(r => rel[r.getAttribute('Id')] = r.getAttribute('Target'));
@@ -127,7 +127,8 @@ function xlsxParaJson(wb) {
   const o = aba('rdo').map(low)[0] || {};
   return { obra: o.obra || null, rdos: Object.values(rdos) };
 }
-function modeloXlsx() {
+async function modeloXlsx() {
+  await libs('xlsx');
   const wb = XLSX.utils.book_new();
   const ap = (n, aoa) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), n);
   ap('RDO', [['obra', 'data', 'clima_manha', 'clima_tarde', 'condicao', 'horario_inicio', 'horario_fim', 'atividades', 'ocorrencias', 'observacoes_fiscal'], [S.obra.codigo, '23/11/2026', 'bom', 'nublado', 'praticavel', '07:00', '17:00', 'Resumo das atividades do dia', 'Ocorrências do dia', '']]);
@@ -146,10 +147,10 @@ async function importarRdo(c) {
   <div class="wf"><div class="chk"><input type="checkbox" id="iFot" checked><span>Importar as fotos do documento Word para o RDO (com a legenda e a data/hora do documento)</span></div></div>
   <div class="wf"><p class="muted" style="margin:0">Os serviços entram na memória de cálculo quando o RDO for aprovado pelo gestor (serviço com item e na unidade do orçamento).</p></div></div></div></div>
   <div class="bar"><span class="sp"></span><button class="pri" id="iAn"><i class="ti ti-search"></i>Analisar</button></div><div id="iPrev"></div>`;
-  $('#iMod').onclick = modeloXlsx;
+  $('#iMod').onclick = () => modeloXlsx().catch(erro);
   let pacote = null, plano = [];
   $('#iArq').onchange = async e => { const fs = [...e.target.files]; const f = fs[0]; if (!f) return; try {
-    if (fs.some(x => /\.docx$/i.test(x.name))) { const lidos = []; for (const x of fs.filter(x => /\.docx$/i.test(x.name))) { try { lidos.push(await lerDocxRdo(x)); } catch (y) { toast(`${x.name}: não foi possível ler (${y.message})`, 'erro'); } } const obras = [...new Set(lidos.map(x => x.obra).filter(Boolean))]; if (obras.length > 1) throw new Error('Os documentos são de obras diferentes: ' + obras.join(', ') + '. Importe uma obra por vez.'); pacote = { obra: obras[0] || null, rdos: lidos }; $('#iTxt').value = `${lidos.length} RDO(s) em Word carregado(s): ${lidos.map(x => (x.numero ? 'nº ' + x.numero + ' – ' : '') + dt(x.data)).join(', ')}.`; toast('Documentos lidos. Clique em Analisar.'); return; } if (/\.xlsx?$/i.test(f.name)) { pacote = xlsxParaJson(XLSX.read(await f.arrayBuffer(), { cellDates: false })); $('#iTxt').value = `Planilha ${f.name} carregada: ${pacote.rdos.length} dia(s) de RDO.`; } else { $('#iTxt').value = await f.text(); pacote = null; } toast(`Arquivo ${f.name} carregado. Clique em Analisar.`); } catch (x) { erro(x); } };
+    if (fs.some(x => /\.docx$/i.test(x.name))) { const lidos = []; for (const x of fs.filter(x => /\.docx$/i.test(x.name))) { try { lidos.push(await lerDocxRdo(x)); } catch (y) { toast(`${x.name}: não foi possível ler (${y.message})`, 'erro'); } } const obras = [...new Set(lidos.map(x => x.obra).filter(Boolean))]; if (obras.length > 1) throw new Error('Os documentos são de obras diferentes: ' + obras.join(', ') + '. Importe uma obra por vez.'); pacote = { obra: obras[0] || null, rdos: lidos }; $('#iTxt').value = `${lidos.length} RDO(s) em Word carregado(s): ${lidos.map(x => (x.numero ? 'nº ' + x.numero + ' – ' : '') + dt(x.data)).join(', ')}.`; toast('Documentos lidos. Clique em Analisar.'); return; } if (/\.xlsx?$/i.test(f.name)) { await libs('xlsx'); pacote = xlsxParaJson(XLSX.read(await f.arrayBuffer(), { cellDates: false })); $('#iTxt').value = `Planilha ${f.name} carregada: ${pacote.rdos.length} dia(s) de RDO.`; } else { $('#iTxt').value = await f.text(); pacote = null; } toast(`Arquivo ${f.name} carregado. Clique em Analisar.`); } catch (x) { erro(x); } };
   $('#iAn').onclick = async () => { try {
     if (!pacote || $('#iTxt').value.trim().startsWith('{') || $('#iTxt').value.trim().startsWith('[')) { const t = $('#iTxt').value.trim(); if (!t) throw new Error('Escolha o arquivo ou cole o JSON.'); let j; try { j = JSON.parse(t.replace(/^```(json)?|```$/g, '')); } catch (x) { if (!pacote) throw new Error('JSON inválido: ' + x.message); j = pacote; } pacote = Array.isArray(j) ? { rdos: j } : (j.rdos ? j : { obra: j.obra, rdos: [j] }); }
     if (pacote.obra && semAcento(pacote.obra).replace(/[^a-z]/g, '') !== semAcento(S.obra.codigo).replace(/[^a-z]/g, '')) throw new Error(`O arquivo é da obra ${pacote.obra}, mas a obra selecionada é ${S.obra.codigo}. Troque a obra no topo.`);
@@ -213,7 +214,8 @@ async function anexoRdo(id, r, ro) {
 
 /* ================= IMPORTAÇÃO DE AVANÇOS (fichas dos apontadores) ================= */
 const COLS_AV = ['data', 'item', 'local', 'estaca_ini', 'estaca_fim', 'lado', 'material', 'prefixo', 'viagens', 'cap_viagem', 'comprimento', 'largura', 'espessura', 'quantidade', 'camada', 'dmt_km', 'apontador', 'observacao'];
-function modeloAvancos() {
+async function modeloAvancos() {
+  await libs('xlsx');
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.aoa_to_sheet([
     [`FICHA DE APONTAMENTO DE AVANÇOS – ${S.obra.codigo} – ${S.obra.nome}`], ['Uma linha por caminhão/serviço. Item = código do orçamento. Estaca no formato 12+5. Quantidade em branco: o sistema calcula (viagens × capacidade, ou comprimento × largura × espessura).'], [],
@@ -247,9 +249,9 @@ async function importarAvancos(c) {
   <div class="wf"><div class="chk"><input type="checkbox" id="avAgr"><span>Somar viagens do mesmo dia, item, local e estacas numa linha só (ex.: vários caminhões no mesmo trecho)</span></div></div></div>
   <p class="muted" style="margin-top:12px">Quantidade em branco: o sistema calcula pela unidade do item (m³ = viagens × capacidade, ou comp. × larg. × esp.; m² = comp. × larg.; m = estacas). Em t.km e unidades sem regra, a quantidade precisa vir preenchida. Material, caminhão, DMT e apontador ficam registrados na memória.</p></div></div>
   <div class="bar"><span class="sp"></span><button class="pri" id="avAn"><i class="ti ti-search"></i>Analisar</button></div><div id="avPrev"></div>`;
-  $('#avMod').onclick = modeloAvancos;
+  $('#avMod').onclick = () => modeloAvancos().catch(erro);
   let linhas = null, plano = [];
-  $('#avArq').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { if (/\.xlsx?$/i.test(f.name)) { linhas = linhasAvancosXlsx(XLSX.read(await f.arrayBuffer())); $('#avTxt').value = `Planilha ${f.name}: ${linhas.length} linha(s).`; } else { $('#avTxt').value = await f.text(); linhas = null; } toast('Arquivo carregado. Clique em Analisar.'); } catch (x) { erro(x); } };
+  $('#avArq').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { if (/\.xlsx?$/i.test(f.name)) { await libs('xlsx'); linhas = linhasAvancosXlsx(XLSX.read(await f.arrayBuffer())); $('#avTxt').value = `Planilha ${f.name}: ${linhas.length} linha(s).`; } else { $('#avTxt').value = await f.text(); linhas = null; } toast('Arquivo carregado. Clique em Analisar.'); } catch (x) { erro(x); } };
   $('#avAn').onclick = async () => { try {
     const t = $('#avTxt').value.trim();
     if (t.startsWith('{') || t.startsWith('[')) { const j = JSON.parse(t.replace(/^```(json)?|```$/g, '')); if (j.obra && semAcento(j.obra).replace(/[^a-z]/g, '') !== semAcento(S.obra.codigo).replace(/[^a-z]/g, '')) throw new Error(`O arquivo é da obra ${j.obra}, mas a obra selecionada é ${S.obra.codigo}.`); linhas = Array.isArray(j) ? j : (j.avancos || []); }

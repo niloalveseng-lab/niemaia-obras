@@ -411,7 +411,7 @@ function importarOrcamento(depois) {
   let itens = [];
   $('#fx', box).onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    const wb = XLSX.read(await f.arrayBuffer()); const ws = wb.Sheets[wb.SheetNames[0]];
+    await libs('xlsx'); const wb = XLSX.read(await f.arrayBuffer()); const ws = wb.Sheets[wb.SheetNames[0]];
     const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
     const hi = aoa.findIndex(r => r.some(c => /descri/i.test(String(c ?? ''))));
     if (hi < 0) { $('#prev', box).innerHTML = '<p class="b-er">Cabeçalho com "Descrição" não encontrado.</p>'; return; }

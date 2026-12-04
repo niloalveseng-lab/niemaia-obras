@@ -12,7 +12,7 @@
   /* claro */
   --fun:#F4F5F7;--sup:#FFFFFF;--sup2:#F8F9FB;--hov:#F1F3F5;--neu:#ECEEF1;
   --lin:#E2E5E9;--lin2:#EEF0F3;--lin-forte:#CDD1D7;
-  --txt:#1D1F23;--txt2:#3E4148;--sec:#5F636B;--mut:#6A6E77;
+  --txt:#1D1F23;--txt2:#3E4148;--sec:#5F636B;--mut:#63676F;
   --lar:#C2410C;--lar2:#9A3412;--larf:#FFF1EA;--on-pri:#FFFFFF;--marca:#F95414;--link:#C2410C;
   --graf:#26272B;
   --ok:#15703F;--okf:#E6F4EC;--av:#8A5300;--avf:#FFF3D6;--er:#B42318;--erf:#FDECEA;--er-borda:#F1C4BE;--az:#1D5FA8;--azf:#E8F0FA;
@@ -493,3 +493,15 @@ details.card>summary h3{margin:0}
 @media (max-width:1100px){.t5-grid{grid-template-columns:1fr}.t5-graf{height:300px}}
 @media (max-width:700px){.top5 .t5-resumo{grid-template-columns:repeat(2,minmax(0,1fr))}.t5-resumo b{font-size:18px}.t5-itens dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){.t5-itens li,.t5-barra i{animation:none}}
+
+/* auditoria 04/12/2026 – onda 1 */
+.tabs.mais-d{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+.tabs.mais-e{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px);mask-image:linear-gradient(90deg,transparent,#000 36px)}
+.tabs.mais-e.mais-d{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
+.tw[tabindex]:focus-visible{outline:2px solid var(--lar);outline-offset:2px}
+@media (pointer:coarse){.card-h .lk,a.lk,button.lk{min-height:44px;display:inline-flex;align-items:center;padding:0 4px}}
+@media (max-width:700px){
+  .pghead p{display:none}
+  #pg > p.muted:first-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;position:relative}
+  #pg > p.muted:first-child.aberta{display:block}
+}
