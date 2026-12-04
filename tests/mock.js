@@ -41,7 +41,7 @@ function builder(t) {
   let rows = null, op = 'select', payload = null, filt = [], single = false, sel = '';
   const b = {
     select(s) { sel = s || ''; return b; }, eq(k, v) { filt.push([k, '=', v]); return b; }, gte(k, v) { filt.push([k, '>=', v]); return b; }, lte(k, v) { filt.push([k, '<=', v]); return b; }, lt(k, v) { filt.push([k, '<', v]); return b; },
-    in(k, v) { filt.push([k, 'in', v]); return b; }, is(k, v) { filt.push([k, 'is', v]); return b; }, neq(k, v) { filt.push([k, '!=', v]); return b; }, order() { return b; }, not() { return b; }, limit() { return b; }, single() { single = true; return b; }, maybeSingle() { single = true; return b; }, or() { return b; },
+    in(k, v) { filt.push([k, 'in', v]); return b; }, is(k, v) { filt.push([k, 'is', v]); return b; }, neq(k, v) { filt.push([k, '!=', v]); return b; }, order(c) { const r0 = (DB[t] || [])[0]; if (c === 'id' && r0 && !('id' in r0)) throw new Error('order(id) em ' + t + ' sem coluna id'); return b; }, not() { return b; }, limit() { return b; }, single() { single = true; return b; }, maybeSingle() { single = true; return b; }, or() { return b; },
     insert(p) { op = 'insert'; payload = p; return b; }, update(p) { op = 'update'; payload = p; return b; }, delete() { op = 'delete'; return b; }, upsert(p) { op = 'insert'; payload = p; return b; },
     then(ok, no) {
       try {

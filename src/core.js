@@ -34,7 +34,7 @@ const LOTE = 1000;
 async function q(p) {
   const tok = S.nav, get = p && p.method === 'GET';
   const pag = get && p.url && typeof p.range === 'function' && !p.url.searchParams.has('limit') && !/pgrst\.object/.test(String((p.headers && (p.headers.Accept || p.headers.accept)) || ''));
-  if (pag && !p.url.searchParams.has('order') && /(^|,)\s*(\*|id)\s*(,|$)/.test(p.url.searchParams.get('select') || '*') && typeof p.order === 'function') p.order('id');
+  /* a consulta nunca é alterada antes da 1ª página (nem toda tabela/view tem coluna id); só pagina se vier cheia */
   let { data, error } = await p;
   if (get && tok !== S.nav) throw CANCELADO;
   if (error) throw error;
