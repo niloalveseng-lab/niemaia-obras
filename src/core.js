@@ -471,7 +471,7 @@ function loginCampos(modo) {
   return `<h1>${t.h}</h1><p class="muted lsub">${t.p}</p>
   ${modo === 'criar' ? '<div><label for="ln">Nome completo</label><input id="ln" required autocomplete="name"></div>' : ''}
   <div><label for="le">E-mail</label><input id="le" type="email" required autocomplete="email" inputmode="email" spellcheck="false"></div>
-  ${modo !== 'senha' ? `<div><label for="ls">Senha</label><input id="ls" type="password" required minlength="6" autocomplete="${modo === 'criar' ? 'new-password' : 'current-password'}"></div>` : ''}
+  ${modo !== 'senha' ? `<div><label for="ls">Senha</label><input id="ls" type="password" required minlength="${modo === 'criar' ? 10 : 6}" autocomplete="${modo === 'criar' ? 'new-password' : 'current-password'}"${modo === 'criar' ? ' aria-describedby="lsd"' : ''}>${modo === 'criar' ? `<small id="lsd" class="muted">${SENHA_DICA}</small>` : ''}</div>` : ''}
   <button class="pri lbt"><span class="lbt-c">${t.bt}</span></button>
   <div class="lrod">${modo !== 'entrar' ? '<button type="button" class="lk" data-m="entrar">Voltar para entrar</button>' : '<span class="muted">Acesso cadastrado pelo administrador.</span><button type="button" class="lk" data-m="senha">Esqueci a senha</button>'}</div>
   <p class="lmsg" role="status" aria-live="polite"></p>`;
@@ -537,6 +537,7 @@ function loginLigar(modo) {
     const e = $('#le').value.trim(), s = $('#ls') && $('#ls').value;
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { $('#le').focus(); return aviso('Informe um e-mail válido.', 'erro'); }
     if (modo !== 'senha' && (!s || s.length < 6)) { $('#ls').focus(); return aviso('A senha tem pelo menos 6 caracteres.', 'erro'); }
+    if (modo === 'criar') { const er = await validarSenha(s); if (er) { $('#ls').focus(); return aviso(er, 'erro'); } }
     bt.disabled = true; bt.classList.add('carregando'); bt.setAttribute('aria-busy', 'true'); $('.lbt-c', bt).textContent = t.ld; m.textContent = '';
     try {
       if (modo === 'entrar') { await q(sb.auth.signInWithPassword({ email: e, password: s })); await iniciar(); return; }
@@ -562,8 +563,28 @@ function loginParalaxe() {
   const mover = e => { if (!pr.isConnected) return window.removeEventListener('pointermove', mover); const r = pr.getBoundingClientRect(); alvo = [Math.max(-1, Math.min(1, (e.clientX - r.left) / r.width * 2 - 1)), Math.max(-1, Math.min(1, (e.clientY - r.top) / r.height * 2 - 1))]; if (!raf) raf = requestAnimationFrame(passo); };
   window.addEventListener('pointermove', mover, { passive: true });
 }
+/* política de senha (plano gratuito do Supabase não checa senha vazada): mínimo 10 caracteres com letras e números
+   e consulta à base pública Have I Been Pwned por k-anonimato — só os 5 primeiros caracteres do SHA-1 saem do aparelho */
+const SENHA_DICA = 'Mínimo de 10 caracteres, com letras e números. Senhas que já vazaram na internet são recusadas.';
+async function senhaVazada(s) {
+  try {
+    const hx = [...new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
+    const r = await fetch('https://api.pwnedpasswords.com/range/' + hx.slice(0, 5), { headers: { 'Add-Padding': 'true' }, signal: ctl.signal }); clearTimeout(t);
+    if (!r.ok) return 0;
+    const linha = (await r.text()).split('\n').find(l => l.slice(0, 35) === hx.slice(5));
+    return linha ? parseInt(linha.split(':')[1], 10) || 0 : 0;
+  } catch (e) { return 0; }   /* sem conexão com a base: não bloqueia; as regras de tamanho continuam valendo */
+}
+async function validarSenha(s) {
+  if (!s || s.length < 10) return 'A senha precisa ter pelo menos 10 caracteres.';
+  if (!/[A-Za-zÀ-ÿ]/.test(s) || !/\d/.test(s)) return 'Use letras e números na senha.';
+  const n = await senhaVazada(s);
+  if (n > 0) return `Esta senha já apareceu em ${n.toLocaleString('pt-BR')} vazamentos na internet. Escolha outra.`;
+  return null;
+}
 function trocarSenha() {
-  modal('Cadastrar nova senha', '<div><label for="ns">Nova senha</label><input id="ns" type="password" minlength="6"></div>', [{ t: 'Salvar', c: 'pri', f: async o => { await q(sb.auth.updateUser({ password: $('#ns', o).value })); toast('Senha alterada', 'ok'); } }]);
+  modal('Cadastrar nova senha', `<div><label for="ns">Nova senha</label><input id="ns" type="password" minlength="10" autocomplete="new-password" aria-describedby="nsd"><small id="nsd" class="muted">${SENHA_DICA}</small></div>`, [{ t: 'Salvar', c: 'pri', f: async o => { const v = $('#ns', o).value, er = await validarSenha(v); if (er) { toast(er, 'erro'); $('#ns', o).focus(); return false; } await q(sb.auth.updateUser({ password: v })); toast('Senha alterada', 'ok'); } }]);
 }
 const MODS = [
   { id: 'painel', t: 'Painel', g: 'Visão geral', i: 'layout-dashboard', p: null, f: () => pgPainel },
