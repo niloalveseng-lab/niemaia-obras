@@ -88,9 +88,15 @@ async function pgGeral(el) {
    <div class="kpi"><span>Saldo dos contratos</span><b title="${brl(T.saldo)}">${brlMi(T.saldo)}</b><small>contrato atualizado − medido aprovado</small></div>
    ${T.temCusto ? `<div class="kpi"><span>Resultado (executado − custo)</span><b title="${brl(T.resultado)}">${brlMi(T.resultado)}</b><small>custo real ${brl(T.custo)}${T.margem !== null ? ' · margem ' + pct(T.margem) : ''}${T.custoParcial ? ' · só obras com acesso a custos' : ''}</small></div>` : ''}
   </div>
+  <div class="geral-graf">
+   ${cardG('gV1', 'Contrato × executado × medido', null, 270, 'Executado = qtd. executada (memória de cálculo + CBUQ) × preço da planilha, limitado ao contratado. Medido = medições aprovadas.')}
+   ${cardG('gP1', 'Produção mensal por obra (R$)', null, 270, 'Memória de cálculo + CBUQ × preço da planilha, por mês de execução.')}
+   ${cardG('gL1', 'Prazo × físico por obra', null, 270, 'Prazo = dias desde a OS ÷ prazo atualizado. Previsto pela EAP; realizado = executado ÷ planilha.')}
+  </div>
   <div class="geral-obras">${O.map((x, i) => cardObraGeral(x, corO(i))).join('')}</div>
   <div class="geral-abas"></div>`;
-  $$('.go-abrir', el).forEach(b => b.onclick = async () => { try { await trocarObra(b.dataset.id, true); estrutura(); location.hash = '#' + b.dataset.dst; } catch (e) { erro(e); } });
+  grafValores(O); grafProducao(O, meses, corO); grafPrazo(O);
+  $$('.go-abrir', el).forEach(b => b.onclick = async () => { try { await trocarObra(b.dataset.id, true); location.hash = '#' + b.dataset.dst; } catch (e) { erro(e); } });
   $('#gXls').onclick = () => exportarGeral('xlsx', O, T);
   $('#gPdf').onclick = () => exportarGeral('pdf', O, T);
   abas($('.geral-abas', el), [
@@ -129,34 +135,48 @@ function cardObraGeral(x, c) {
 }
 
 function abaGeralValores(c, O, T, corO) {
-  c.innerHTML = `<div class="g2">${cardG('gV1', 'Contrato × executado × medido por obra', null, Math.max(240, 70 * O.length + 60), 'Executado = quantidade executada (memória de cálculo + CBUQ) × preço unitário da planilha, limitado ao contratado. Medido = medições aprovadas.')}${cardG('gV2', 'Composição da carteira', null, Math.max(240, 70 * O.length + 60))}</div>
-  <div class="tw"><table class="grid"><thead><tr><th>Obra</th><th>Situação</th><th class="n">Contrato (R$)</th><th class="n">Executado (R$)</th><th class="n">% exec.</th><th class="n">Medido aprov. (R$)</th><th class="n">% med.</th><th class="n">Executado a medir (R$)</th><th class="n">Saldo contrato (R$)</th>${T.temCusto ? '<th class="n">Custo real (R$)</th><th class="n">Resultado (R$)</th><th class="n">Margem</th>' : ''}</tr></thead>
+  c.innerHTML = `<div class="tw" style="margin-bottom:var(--s4)"><table class="grid"><thead><tr><th>Obra</th><th>Situação</th><th class="n">Contrato (R$)</th><th class="n">Executado (R$)</th><th class="n">% exec.</th><th class="n">Medido aprov. (R$)</th><th class="n">% med.</th><th class="n">Executado a medir (R$)</th><th class="n">Saldo contrato (R$)</th>${T.temCusto ? '<th class="n">Custo real (R$)</th><th class="n">Resultado (R$)</th><th class="n">Margem</th>' : ''}</tr></thead>
   <tbody>${O.map(x => `<tr><td><b>${h(x.o.codigo)}</b> <span class="muted">${h(x.o.nome)}</span></td><td>${badge(x.o.status, L.status_obra)}</td><td class="n">${nf(x.contrato)}</td><td class="n">${nf(x.exec)}</td><td class="n">${pct(x.execPct)}</td><td class="n">${nf(x.medido)}</td><td class="n">${pct(x.medPct)}</td><td class="n">${nf(x.aMedir)}</td><td class="n">${nf(x.saldo)}</td>${T.temCusto ? `<td class="n">${x.custo !== null ? nf(x.custo) : '–'}</td><td class="n">${x.resultado !== null ? nf(x.resultado) : '–'}</td><td class="n">${pct(x.margem)}</td>` : ''}</tr>`).join('')}</tbody>
   <tfoot><tr><td>Total</td><td></td><td class="n">${nf(T.contrato)}</td><td class="n">${nf(T.exec)}</td><td class="n">${pct(T.execPct)}</td><td class="n">${nf(T.medido)}</td><td class="n">${pct(T.medPct)}</td><td class="n">${nf(T.aMedir)}</td><td class="n">${nf(T.saldo)}</td>${T.temCusto ? `<td class="n">${nf(T.custo)}</td><td class="n">${nf(T.resultado)}</td><td class="n">${pct(T.margem)}</td>` : ''}</tr></tfoot></table></div>
-  ${T.custoParcial && T.temCusto ? '<p class="muted nota">Custo e resultado somam só as obras em que seu perfil tem acesso a custos.</p>' : ''}`;
+  ${T.custoParcial && T.temCusto ? '<p class="muted nota">Custo e resultado somam só as obras em que seu perfil tem acesso a custos.</p>' : ''}
+  <div class="g2 g2-igual">${cardG('gV2', 'Composição da carteira', null, 250)}<div class="card"><div class="card-h"><h3>Executado ainda não medido</h3></div><ul class="lista-at go-lista">${O.map(x => `<li><b>${h(x.o.codigo)}</b><span>${brl(x.aMedir)}</span><small>executado ${brl(x.exec)} · medido ${brl(x.medido)}</small></li>`).join('')}</ul><p class="muted nota">Valor que já pode entrar nas próximas medições (preço da planilha).</p></div></div>`;
+  const lab = O.map(x => x.o.codigo);
+  grafico($('#gV2'), { type: 'doughnut', data: { labels: lab, datasets: [{ data: O.map(x => x.contrato), backgroundColor: O.map((x, i) => corO(i)), borderColor: cor('--sup'), borderWidth: 2 }] },
+    options: { maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: x => `${x.label}: ${brl(x.parsed)} (${pct(T.contrato ? 100 * x.parsed / T.contrato : null)})` } } } } });
+}
+/* ---- gráficos principais (topo da visão geral) ---- */
+function grafValores(O) {
   const lab = O.map(x => x.o.codigo);
   grafico($('#gV1'), { type: 'bar', data: { labels: lab, datasets: [
     { label: 'Contrato', data: O.map(x => x.contrato), backgroundColor: cor('--lin-forte'), borderRadius: 4, maxBarThickness: 16 },
     { label: 'Executado', data: O.map(x => x.exec), backgroundColor: cor('--lar'), borderRadius: 4, maxBarThickness: 16 },
     { label: 'Medido aprovado', data: O.map(x => x.medido), backgroundColor: cor('--az'), borderRadius: 4, maxBarThickness: 16 }] },
     options: { indexAxis: 'y', maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: x => `${x.dataset.label}: ${brl(x.parsed.x)}` } } }, scales: { x: { beginAtZero: true, ticks: { callback: brlK } }, y: { grid: { display: false } } } } });
-  grafico($('#gV2'), { type: 'doughnut', data: { labels: lab, datasets: [{ data: O.map(x => x.contrato), backgroundColor: O.map((x, i) => corO(i)), borderColor: cor('--sup'), borderWidth: 2 }] },
-    options: { maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: x => `${x.label}: ${brl(x.parsed)} (${pct(T.contrato ? 100 * x.parsed / T.contrato : null)})` } } } } });
+}
+function grafProducao(O, meses, corO) {
+  const totMes = meses.map(m => soma(O, x => x.prodMes[m]));
+  if (!totMes.some(v => v > 0)) return vazioG('gP1', 'Sem produção lançada nos últimos 6 meses. A memória de cálculo é preenchida pelos RDOs aprovados e pelas fichas.');
+  grafico($('#gP1'), { type: 'bar', data: { labels: meses.map(mesLbl), datasets: O.map((x, i) => ({ label: x.o.codigo, data: meses.map(m => x.prodMes[m]), backgroundColor: corO(i), borderRadius: 3, stack: 's', maxBarThickness: 34 })) },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { filter: t => t.parsed.y > 0, callbacks: { label: t => `${t.dataset.label}: ${brl(t.parsed.y)}`, footer: it => 'Total: ' + brl(totMes[it[0].dataIndex]) } } }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { callback: brlK } } } } });
+}
+function grafPrazo(O) {
+  grafico($('#gL1'), { type: 'bar', data: { labels: O.map(x => x.o.codigo), datasets: [
+    { label: 'Prazo decorrido', data: O.map(x => x.prazoPct === null ? null : Math.min(100, x.prazoPct)), backgroundColor: cor('--lin-forte'), borderRadius: 4, maxBarThickness: 14 },
+    { label: 'Físico previsto (EAP)', data: O.map(x => x.desvio !== null ? x.prev : null), backgroundColor: cor('--sec'), borderRadius: 4, maxBarThickness: 14 },
+    { label: 'Físico realizado', data: O.map(x => x.fis), backgroundColor: cor('--lar'), borderRadius: 4, maxBarThickness: 14 }] },
+    options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: t => `${t.dataset.label}: ${t.parsed.x === null ? 'a preencher' : nf(t.parsed.x, 1) + '%'}` } } }, scales: { x: { min: 0, max: 100, ticks: { callback: v => v + '%' } }, y: { grid: { display: false } } } } });
 }
 
 function abaGeralProducao(c, O, T, meses, corO) {
   const totMes = meses.map(m => soma(O, x => x.prodMes[m]));
-  const temProd = totMes.some(v => v > 0), mAt = meses[meses.length - 1], mAnt = meses[meses.length - 2];
+  const mAt = meses[meses.length - 1], mAnt = meses[meses.length - 2];
   const comC = O.filter(x => x.podeC);
   c.innerHTML = `<div class="kpis mini">
     <div class="kpi"><span>Produção em ${mesLbl(mAt)}</span><b>${brl(totMes[totMes.length - 1])}</b><small>${mAnt ? `${mesLbl(mAnt)}: ${brl(totMes[totMes.length - 2])}` : ''}</small></div>
     <div class="kpi"><span>Média mensal (${meses.length} meses)</span><b>${brl(soma(totMes, v => v) / meses.length)}</b><small>todas as obras, preço da planilha</small></div>
     ${O.map(x => `<div class="kpi"><span>${h(x.o.codigo)} em ${mesLbl(mAt)}</span><b>${brl(x.prodUlt)}</b><small>${T.exec ? pct(100 * x.exec / T.exec) + ' do executado total' : 'sem execução'}</small></div>`).join('')}
   </div>
-  <div class="g2">${cardG('gP1', 'Produção mensal por obra (R$)', ['producaomes', 'Produção mensal da obra'], 290, 'Memória de cálculo diária e produção de CBUQ × preço unitário da planilha, por mês de execução.')}${comC.length ? cardG('gP2', 'Custo real × produção (últimos 6 meses)', ['custos', 'Custos da obra'], 290, 'Custo real = lançamentos + horas de máquina × custo horário + diesel dos abastecimentos.' + (comC.length < O.length ? ' Só obras com acesso a custos.' : '')) : '<div class="card"><p class="muted">Seu perfil não tem acesso a custos.</p></div>'}</div>`;
-  if (!temProd) vazioG('gP1', 'Sem produção lançada nos últimos 6 meses. A memória de cálculo é preenchida pelos RDOs aprovados e pelas fichas.');
-  else grafico($('#gP1'), { type: 'bar', data: { labels: meses.map(mesLbl), datasets: O.map((x, i) => ({ label: x.o.codigo, data: meses.map(m => x.prodMes[m]), backgroundColor: corO(i), borderRadius: 3, stack: 's', maxBarThickness: 34 })) },
-    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { filter: t => t.parsed.y > 0, callbacks: { label: t => `${t.dataset.label}: ${brl(t.parsed.y)}`, footer: it => 'Total: ' + brl(totMes[it[0].dataIndex]) } } }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { callback: brlK } } } } });
+  ${comC.length ? cardG('gP2', 'Custo real × produção (últimos 6 meses)', null, 290, 'Custo real = lançamentos + horas de máquina × custo horário + diesel dos abastecimentos.' + (comC.length < O.length ? ' Só obras com acesso a custos.' : '')) : '<div class="card"><p class="muted">Seu perfil não tem acesso a custos.</p></div>'}`;
   if (comC.length) {
     const cM = meses.map(m => soma(comC, x => x.custoMes[m])), pM = meses.map(m => soma(comC, x => x.prodMes[m]));
     if (!cM.some(Boolean) && !pM.some(Boolean)) vazioG('gP2', 'Sem custo nem produção nos últimos 6 meses.');
@@ -172,16 +192,10 @@ function abaGeralPlanejamento(c, O, corO) {
   const atras = O.flatMap(x => x.atras.map(a => ({ ...a, cod: x.o.codigo }))).sort((a, b) => a.fim_previsto < b.fim_previsto ? -1 : 1);
   const prox = O.flatMap(x => x.prox.map(a => ({ ...a, cod: x.o.codigo }))).sort((a, b) => a.inicio_previsto < b.inicio_previsto ? -1 : 1);
   const li = (a, d) => `<li><b>${h(a.cod)}</b><span>${h(a.codigo ? a.codigo + ' – ' : '')}${h(a.nome)}</span><small>${d} · ${pct(a.percentual)}${a.frente ? ' · ' + h(a.frente) : ''}</small></li>`;
-  c.innerHTML = `<div class="g2">${cardG('gL1', 'Prazo × físico por obra', ['planejamento', 'Planejamento da obra'], Math.max(230, 80 * O.length + 60), 'Prazo decorrido = dias desde a OS/início ÷ prazo atualizado. Previsto e realizado vêm da EAP (peso pelo valor do item); o físico pelos itens = executado ÷ planilha.')}
-   <div class="card"><div class="card-h"><h3>Medições</h3><a class="lk" href="#medicao">Medição →</a></div><div class="tw" style="box-shadow:none"><table class="grid"><thead><tr><th>Obra</th><th>Última</th><th>Período</th><th>Situação</th></tr></thead><tbody>${O.map(x => `<tr><td><b>${h(x.o.codigo)}</b></td>${x.ultMed ? `<td>nº ${x.ultMed.numero}</td><td>${dt(x.ultMed.periodo_inicio)} a ${dt(x.ultMed.periodo_fim)}</td><td>${badge(x.ultMed.status, L.status_med)}</td>` : '<td colspan="3" class="muted">Nenhuma medição</td>'}</tr>`).join('')}</tbody></table></div></div></div>
+  c.innerHTML = `<div><div class="card"><div class="card-h"><h3>Medições</h3></div><div class="tw" style="box-shadow:none"><table class="grid"><thead><tr><th>Obra</th><th>Última</th><th>Período</th><th>Situação</th></tr></thead><tbody>${O.map(x => `<tr><td><b>${h(x.o.codigo)}</b></td>${x.ultMed ? `<td>nº ${x.ultMed.numero}</td><td>${dt(x.ultMed.periodo_inicio)} a ${dt(x.ultMed.periodo_fim)}</td><td>${badge(x.ultMed.status, L.status_med)}</td>` : '<td colspan="3" class="muted">Nenhuma medição</td>'}</tr>`).join('')}</tbody></table></div></div></div>
   <div class="g2 g2-igual"><div class="card"><div class="card-h"><h3>Atividades atrasadas (${atras.length})</h3></div>${atras.length ? `<ul class="lista-at go-lista">${atras.slice(0, 15).map(a => li(a, 'fim previsto ' + dt(a.fim_previsto))).join('')}</ul>${atras.length > 15 ? `<p class="muted">+${atras.length - 15} atividade(s).</p>` : ''}` : '<p class="muted">Nenhuma atividade com prazo vencido.</p>'}</div>
   <div class="card"><div class="card-h"><h3>Começam nos próximos 15 dias (${prox.length})</h3></div>${prox.length ? `<ul class="lista-at go-lista">${prox.slice(0, 15).map(a => li(a, 'início ' + dt(a.inicio_previsto))).join('')}</ul>${prox.length > 15 ? `<p class="muted">+${prox.length - 15} atividade(s).</p>` : ''}` : '<p class="muted">Nenhuma atividade prevista para começar.</p>'}</div></div>
   ${O.some(x => x.semData) ? `<p class="muted nota">Atividades da EAP sem datas previstas não entram no previsto: ${O.filter(x => x.semData).map(x => `${h(x.o.codigo)} ${x.semData} de ${x.nAt}`).join(' · ')}. Complete as datas em Planejamento.</p>` : ''}`;
-  grafico($('#gL1'), { type: 'bar', data: { labels: O.map(x => x.o.codigo), datasets: [
-    { label: 'Prazo decorrido', data: O.map(x => x.prazoPct === null ? null : Math.min(100, x.prazoPct)), backgroundColor: cor('--lin-forte'), borderRadius: 4, maxBarThickness: 14 },
-    { label: 'Físico previsto (EAP)', data: O.map(x => x.desvio !== null ? x.prev : null), backgroundColor: cor('--sec'), borderRadius: 4, maxBarThickness: 14 },
-    { label: 'Físico realizado (itens)', data: O.map(x => x.fis), backgroundColor: cor('--lar'), borderRadius: 4, maxBarThickness: 14 }] },
-    options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: t => `${t.dataset.label}: ${t.parsed.x === null ? 'a preencher' : nf(t.parsed.x, 1) + '%'}` } } }, scales: { x: { min: 0, max: 100, ticks: { callback: v => v + '%' } }, y: { grid: { display: false } } } } });
 }
 
 async function exportarGeral(tipo, O, T) {

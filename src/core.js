@@ -588,7 +588,6 @@ function trocarSenha() {
 }
 const MODS = [
   { id: 'painel', t: 'Painel', g: 'Visão geral', i: 'layout-dashboard', p: null, f: () => pgPainel },
-  { id: 'geral', t: 'Visão geral das obras', g: 'Visão geral', i: 'building-community', p: null, f: () => pgGeral },
   { id: 'obras', t: 'Obras e documentos', g: 'Visão geral', i: 'building', p: null, f: () => pgObras },
   { id: 'rdo', t: 'Diário de Obra (RDO)', g: 'Campo', i: 'notebook', p: ['admin', 'gestor', 'auxiliar', 'apontador', 'fiscal'], f: () => pgRdo },
   { id: 'producaomes', t: 'Produção mensal', g: 'Campo', i: 'chart-bar', p: ['admin', 'gestor', 'auxiliar', 'apontador', 'fiscal'], f: () => pgProdMes },
@@ -604,7 +603,10 @@ const MODS = [
   { id: 'pendinfo', t: 'Informações pendentes', g: 'Gestão', i: 'list-check', p: ['admin', 'gestor', 'auxiliar'], f: () => pgInfoPend },
   { id: 'usuarios', t: 'Usuários e acesso', g: 'Gestão', i: 'shield-lock', p: ['admin'], f: () => pgUsuarios }
 ];
-const SUBT = { painel: 'Avanço, contrato, produção e alertas da obra', geral: 'Resultados, planejamento e valores de todas as obras lado a lado',obras: 'Ficha, pendências, documentos SEPLAN, aditivos e certidões', rdo: 'Registro diário: clima, efetivo, equipamentos, serviços, ocorrências e fotos', producaomes: 'Memória de cálculo diária e quadro de produção do mês por item', producao: 'Massa aplicada × tickets da usina e taxa de ligante', equipamentos: 'Frota, abastecimento, manutenções e horas', maodeobra: 'Efetivo, ASO, EPI e histograma', orcamento: 'Itens contratados, executado, medido e saldo', planejamento: 'EAP, cronograma e histograma previsto', medicao: 'Boletim, memória de cálculo e checklist da fiscalização', custos: 'Custo real, alimentação, alojamento e transporte, com comprovantes', pendinfo: 'O que falta no sistema e a quem pedir', suprimentos: 'Estoque, pedidos e entradas no canteiro', relatorios: 'Documentos no padrão NIEMAIA para a fiscalização e a diretoria', usuarios: 'Perfis, acesso por obra e registro de alterações' };
+/* modo GERAL (todas as obras): escolhido no seletor de obras, rota #geral; não aparece entre os módulos da obra */
+const MOD_GERAL = { id: 'geral', t: 'Visão geral das obras', g: 'Todas as obras', i: 'building-community', p: null, f: () => pgGeral };
+const temGeral = () => S.obras.length > 1;
+const SUBT = { geral: 'Resultados, planejamento e valores de todas as obras lado a lado', painel: 'Avanço, contrato, produção e alertas da obra',obras: 'Ficha, pendências, documentos SEPLAN, aditivos e certidões', rdo: 'Registro diário: clima, efetivo, equipamentos, serviços, ocorrências e fotos', producaomes: 'Memória de cálculo diária e quadro de produção do mês por item', producao: 'Massa aplicada × tickets da usina e taxa de ligante', equipamentos: 'Frota, abastecimento, manutenções e horas', maodeobra: 'Efetivo, ASO, EPI e histograma', orcamento: 'Itens contratados, executado, medido e saldo', planejamento: 'EAP, cronograma e histograma previsto', medicao: 'Boletim, memória de cálculo e checklist da fiscalização', custos: 'Custo real, alimentação, alojamento e transporte, com comprovantes', pendinfo: 'O que falta no sistema e a quem pedir', suprimentos: 'Estoque, pedidos e entradas no canteiro', relatorios: 'Documentos no padrão NIEMAIA para a fiscalização e a diretoria', usuarios: 'Perfis, acesso por obra e registro de alterações' };
 
 async function iniciar() {
   const { data: { session } } = await sb.auth.getSession();
@@ -616,6 +618,9 @@ async function iniciar() {
   if (!S.obras.length) { $('#app').innerHTML = `<div class="login"><div class="simples" style="grid-column:1/-1"><div class="card" style="max-width:440px"><img class="logo" src="${logoTema()}" alt="" style="width:120px"><h2>Nenhuma obra liberada</h2><p><b>${h(S.me.nome)}</b>, sua conta está ativa. Peça ao administrador para liberar seu acesso em "Usuários e acesso".</p><button class="sair">Sair</button></div></div></div>`; $('.sair').onclick = () => sb.auth.signOut(); return; }
   let ult = null; try { ult = localStorage.getItem('niemaia_obra'); } catch (e) { }
   await trocarObra((S.obras.find(o => o.id === ult) || S.obras[0]).id, true);
+  /* ao entrar sem endereço de tela: abre direto na visão geral (gráficos das obras) */
+  if (temGeral() && !location.hash.slice(1)) history.replaceState(null, '', '#geral');
+  S.geral = temGeral() && location.hash === '#geral';
   estrutura();
   window.addEventListener('hashchange', rotear);
   rotear();
@@ -623,20 +628,21 @@ async function iniciar() {
   preCarregarLibs();
 }
 async function trocarObra(id, sem) {
+  if (id === 'geral') { if (location.hash === '#geral') rotear(); else location.hash = '#geral'; return; }
   S.obra = S.obras.find(o => o.id === id); S.ref = {};
   try { localStorage.setItem('niemaia_obra', id); } catch (e) { }
   S.perfil = await q(sb.rpc('perfil_obra', { p_obra: id }));
-  if (!sem) { estrutura(); rotear(); }
+  if (!sem) { if (S.geral) { location.hash = '#painel'; return; } estrutura(); rotear(); }
 }
 function estrutura() {
-  const mods = MODS.filter(m => !m.p || m.p.includes(S.perfil));
+  const mods = S.geral ? [MOD_GERAL] : MODS.filter(m => !m.p || m.p.includes(S.perfil));
   const grupos = [...new Set(mods.map(m => m.g))];
   const ini = (S.me.nome || S.me.email || '?').split(' ').filter(Boolean).map(p => p[0]).slice(0, 2).join('').toUpperCase();
   $('#app').innerHTML = `<div class="app"><aside class="side"><div class="side-canto" aria-hidden="true"><b></b></div><div class="marca"><img src="${LOGO_ESC}" alt="NIEMAIA Serviços e Equipamentos"><small>Gestão de obras</small></div>
-  <nav aria-label="Módulos">${grupos.map(g => `<div class="grp">${h(g)}</div>` + mods.filter(m => m.g === g).map(m => `<a href="#${m.id}" data-id="${m.id}" title="${h(m.t)}"><i class="ti ti-${m.i}" aria-hidden="true"></i><span>${h(m.t)}</span></a>`).join('')).join('')}</nav>
+  <nav aria-label="Módulos">${grupos.map(g => `<div class="grp">${h(g)}</div>` + mods.filter(m => m.g === g).map(m => `<a href="#${m.id}" data-id="${m.id}" title="${h(m.t)}"><i class="ti ti-${m.i}" aria-hidden="true"></i><span>${h(m.t)}</span></a>`).join('')).join('')}${S.geral ? `<div class="grp">Abrir obra</div>${S.obras.map(o => `<a href="#painel" data-obra="${o.id}" title="${h(o.codigo)} – ${h(o.nome)}"><i class="ti ti-building" aria-hidden="true"></i><span>${h(o.codigo)} – ${h(o.nome)}</span></a>`).join('')}` : ''}</nav>
   <div class="rod"><div class="rod-acoes"><button class="rTema"><i class="ti ti-contrast-2" aria-hidden="true"></i>Tema claro/escuro</button><button class="rSenha"><i class="ti ti-key" aria-hidden="true"></i>Alterar senha</button></div>NIEMAIA Construções · Sousa/PB</div></aside>
   <div class="main"><header class="top"><button class="menu-btn ic" aria-label="Recolher ou abrir o menu" title="Menu"><i class="ti ti-layout-sidebar" aria-hidden="true"></i></button>
-  <div class="obra"><span class="cod">${h(S.obra.codigo)}</span><select id="selObra" aria-label="Obra">${S.obras.map(o => `<option value="${o.id}" ${o.id === S.obra.id ? 'selected' : ''}>${h(o.codigo)} – ${h(o.nome)}</option>`).join('')}</select><span class="st">${badge(S.obra.status, L.status_obra)}</span></div>
+  <div class="obra"><span class="cod">${h(S.geral ? 'GERAL' : S.obra.codigo)}</span><select id="selObra" aria-label="Obra">${temGeral() ? `<option value="geral" ${S.geral ? 'selected' : ''}>GERAL – Todas as obras</option>` : ''}${S.obras.map(o => `<option value="${o.id}" ${!S.geral && o.id === S.obra.id ? 'selected' : ''}>${h(o.codigo)} – ${h(o.nome)}</option>`).join('')}</select>${S.geral ? '' : `<span class="st">${badge(S.obra.status, L.status_obra)}</span>`}</div>
   <span class="sp"></span><div class="user"><div class="av">${h(ini)}</div><div class="nm">${h(S.me.nome || S.me.email)}<small>${h(L.perfil[S.perfil] || '')}</small></div></div>
   <button id="btTema" class="ic"></button><button id="btSenha" class="ic" title="Alterar senha" aria-label="Alterar senha"><i class="ti ti-key" aria-hidden="true"></i></button><button id="btSair" title="Sair"><i class="ti ti-logout"></i>Sair</button></header>
   <div id="pend"></div><main class="cont" id="cont"></main></div><div class="scrim"></div>
@@ -650,19 +656,21 @@ function estrutura() {
   aplicarTema(temaAtual());
   $('.rSenha').onclick = trocarSenha; $('.rTema').onclick = () => $('#btTema').click();
   $('#btTema').onclick = () => { const novo = document.documentElement.dataset.tema === 'escuro' ? 'claro' : 'escuro'; try { localStorage.setItem('niemaia_tema', novo); } catch (e) { } aplicarTema(novo); if (S.charts.length) rotear(); };
-  $('.side').onclick = e => { if (e.target.closest('a')) $('.side').classList.remove('on'); };
+  $('.side').onclick = e => { const a = e.target.closest('a'); if (!a) return; $('.side').classList.remove('on'); if (a.dataset.obra) { e.preventDefault(); trocarObra(a.dataset.obra).catch(erro); } };
   $('.scrim').onclick = () => $('.side').classList.remove('on');
   $('.bmenu').onclick = () => $('.side').classList.add('on');
   mostrarPendentes();
 }
 async function rotear() {
   const id = (location.hash || '#painel').slice(1).split('-')[0];
-  let m = MODS.find(x => x.id === id && (!x.p || x.p.includes(S.perfil)));
+  const geral = id === 'geral' && temGeral();   /* o modo (GERAL ou obra) segue a rota: links e voltar do navegador funcionam */
+  if (geral !== !!S.geral) { S.geral = geral; estrutura(); }
+  let m = geral ? MOD_GERAL : MODS.find(x => x.id === id && (!x.p || x.p.includes(S.perfil)));
   if (!m) m = MODS[0];
   S.rota = m.id;
   $$('.side a, .bnav a').forEach(a => a.classList.toggle('at', a.dataset.id === m.id)); window.scrollTo(0, 0);
   S.charts.forEach(c => c.destroy()); S.charts = [];
-  const cont = $('#cont'); cont.innerHTML = `<div class="pghead"><div class="t"><span class="eyebrow">${h(m.id === 'geral' ? 'TODAS AS OBRAS' : S.obra.codigo)} <i></i> ${h(m.g || '')}</span><h1>${h(m.t)}</h1><p>${h(SUBT[m.id] || '')}</p></div></div><div id="pg"><div class="vazio">Carregando…</div></div>`;
+  const cont = $('#cont'); cont.innerHTML = `<div class="pghead"><div class="t"><span class="eyebrow">${h(geral ? 'GERAL' : S.obra.codigo)} <i></i> ${h(m.g || '')}</span><h1>${h(m.t)}</h1><p>${h(SUBT[m.id] || '')}</p></div></div><div id="pg"><div class="vazio">Carregando…</div></div>`;
   const el = $('#pg');
   S.nav++;
   try { await m.f()(el); } catch (e) { if (e && e.cancelado) return; erro(e); el.innerHTML = '<div class="vazio">Não foi possível carregar este módulo. <button class="lk" onclick="rotear()">Tentar de novo</button></div>'; }

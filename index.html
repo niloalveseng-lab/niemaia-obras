@@ -391,33 +391,6 @@ details.card>summary h3{margin:0}
 .lista-at li:first-child{border-top:0}
 .lista-at small{grid-column:2;color:var(--mut);font-size:12px}
 
-/* seção da via: lajes isométricas empilhadas, cor do material, preenchimento = avanço */
-.via-card{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:var(--s4)}
-.via-card>.card-h{grid-column:1/-1}
-.via3d{perspective:1100px;min-height:250px;overflow:hidden;display:grid;place-items:center;position:relative;
-  background:radial-gradient(ellipse at 50% 70%,var(--sup2),transparent 70%)}
-.via3d::before{content:"";position:absolute;inset:auto 8% 10px;height:1px;background:repeating-linear-gradient(90deg,var(--lin-forte) 0 1px,transparent 1px 10%);opacity:.8}
-.via-cena{--rx:56deg;--rz:-36deg;position:relative;width:min(360px,88%);aspect-ratio:2/1;transform-style:preserve-3d;
-  transform:rotateX(var(--rx)) rotateZ(var(--rz));transition:transform 600ms var(--ease-out);margin-top:-20px}
-.camada{position:absolute;inset:calc(var(--i) * 2.4%) calc(var(--i) * 1.6%);transform:translateZ(calc(var(--i) * 17px));transform-style:preserve-3d;border-radius:3px;
-  background:color-mix(in srgb,var(--m) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--m) 60%,transparent);
-  animation:via-sobe 700ms var(--ease-out) both;animation-delay:calc(var(--i) * 90ms)}
-.camada>i{position:absolute;inset:0 auto 0 0;width:var(--p);background:var(--m);border-radius:3px 0 0 3px;transform-origin:left;animation:via-enche 900ms var(--ease-out) both;animation-delay:calc(var(--i) * 90ms + 250ms)}
-.camada::after{content:"";position:absolute;left:0;right:0;top:100%;height:12px;transform-origin:top;transform:rotateX(-90deg);
-  background:linear-gradient(90deg,var(--m) var(--p),color-mix(in srgb,var(--m) 35%,var(--sup)) var(--p));filter:brightness(.78)}
-.camada::before{content:"";position:absolute;top:0;bottom:0;left:100%;width:12px;transform-origin:left;transform:rotateY(90deg);background:var(--m);filter:brightness(.62);opacity:.9}
-.c-terra{--m:#9C6B43}.c-subbase{--m:#C9A46A}.c-base{--m:#8F9399}.c-lig{--m:#5B3A1E}.c-cbuq{--m:#2B2D31}
-.c-dren{--m:#3E7CB1}.c-mfio{--m:#B8BCC3}.c-sinal{--m:#F2C200}
-.camada.c-cbuq>i{background:linear-gradient(90deg,transparent 49.3%,#F2C200 49.3% 50.7%,transparent 50.7%) center/24px 100% repeat-x,var(--m);background-size:100% 100%,auto}
-[data-tema="escuro"] .c-cbuq{--m:#0B0C0E}[data-tema="escuro"] .camada{background:color-mix(in srgb,var(--m) 24%,transparent)}
-@keyframes via-sobe{from{opacity:0;transform:translateZ(calc(var(--i) * 17px + 60px))}}
-@keyframes via-enche{from{transform:scaleX(0)}}
-.via-leg{list-style:none;margin:0;padding:0;align-self:center}
-.via-leg li{display:grid;grid-template-columns:12px 1fr auto;column-gap:var(--s2);align-items:center;padding:6px 0;border-top:1px solid var(--lin2)}
-.via-leg li:first-child{border-top:0}
-.via-leg .sw{width:12px;height:12px;border-radius:3px;background:var(--m)}
-.via-leg b{font-weight:500;font-size:13.5px}.via-leg em{font-style:normal;font-weight:600;font-variant-numeric:tabular-nums;font-size:13.5px}
-.via-leg small{grid-column:2/-1;color:var(--mut);font-size:11.5px}
 
 /* profundidade leve em todo o sistema: cartões e indicadores respondem ao ponteiro */
 @media (hover:hover) and (prefers-reduced-motion:no-preference){
@@ -430,8 +403,6 @@ details.card>summary h3{margin:0}
 #pg>*:nth-child(2){animation-delay:40ms}#pg>*:nth-child(3){animation-delay:80ms}
 #pg>*:nth-child(4){animation-delay:120ms}#pg>*:nth-child(n+5){animation-delay:160ms}
 @keyframes entra-3d{from{opacity:0;transform:perspective(900px) translateY(10px) rotateX(4deg)}}
-@media (max-width:900px){.via-card{grid-template-columns:1fr}.via3d{min-height:250px;padding-top:28px}.via-cena{width:62%;margin-top:0}}
-@media (prefers-reduced-motion:reduce){.via-cena{transition:none}.camada,.camada>i{animation:none}}
 
 /* ---------- Pátio 3D e ficha do equipamento ---------- */
 .seg{display:inline-flex;border:1px solid var(--lin-forte);border-radius:var(--r2);overflow:hidden}
@@ -546,6 +517,10 @@ details.card>summary h3{margin:0}
 .go-lista li>b{font-size:11.5px;letter-spacing:.06em;color:var(--sec)}
 .g2-igual{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 @media(max-width:900px){.g2-igual{grid-template-columns:1fr}.geral-obras{grid-template-columns:1fr}}
+.geral-graf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s4)}
+.geral-graf>.card{margin-bottom:var(--s4)}
+@media(max-width:1200px){.geral-graf{grid-template-columns:1fr 1fr}.geral-graf>.card:last-child{grid-column:1/-1}}
+@media(max-width:900px){.geral-graf{grid-template-columns:1fr}}
 
 </style>
 </head>
@@ -1145,7 +1120,6 @@ function trocarSenha() {
 }
 const MODS = [
   { id: 'painel', t: 'Painel', g: 'Visão geral', i: 'layout-dashboard', p: null, f: () => pgPainel },
-  { id: 'geral', t: 'Visão geral das obras', g: 'Visão geral', i: 'building-community', p: null, f: () => pgGeral },
   { id: 'obras', t: 'Obras e documentos', g: 'Visão geral', i: 'building', p: null, f: () => pgObras },
   { id: 'rdo', t: 'Diário de Obra (RDO)', g: 'Campo', i: 'notebook', p: ['admin', 'gestor', 'auxiliar', 'apontador', 'fiscal'], f: () => pgRdo },
   { id: 'producaomes', t: 'Produção mensal', g: 'Campo', i: 'chart-bar', p: ['admin', 'gestor', 'auxiliar', 'apontador', 'fiscal'], f: () => pgProdMes },
@@ -1161,7 +1135,10 @@ const MODS = [
   { id: 'pendinfo', t: 'Informações pendentes', g: 'Gestão', i: 'list-check', p: ['admin', 'gestor', 'auxiliar'], f: () => pgInfoPend },
   { id: 'usuarios', t: 'Usuários e acesso', g: 'Gestão', i: 'shield-lock', p: ['admin'], f: () => pgUsuarios }
 ];
-const SUBT = { painel: 'Avanço, contrato, produção e alertas da obra', geral: 'Resultados, planejamento e valores de todas as obras lado a lado',obras: 'Ficha, pendências, documentos SEPLAN, aditivos e certidões', rdo: 'Registro diário: clima, efetivo, equipamentos, serviços, ocorrências e fotos', producaomes: 'Memória de cálculo diária e quadro de produção do mês por item', producao: 'Massa aplicada × tickets da usina e taxa de ligante', equipamentos: 'Frota, abastecimento, manutenções e horas', maodeobra: 'Efetivo, ASO, EPI e histograma', orcamento: 'Itens contratados, executado, medido e saldo', planejamento: 'EAP, cronograma e histograma previsto', medicao: 'Boletim, memória de cálculo e checklist da fiscalização', custos: 'Custo real, alimentação, alojamento e transporte, com comprovantes', pendinfo: 'O que falta no sistema e a quem pedir', suprimentos: 'Estoque, pedidos e entradas no canteiro', relatorios: 'Documentos no padrão NIEMAIA para a fiscalização e a diretoria', usuarios: 'Perfis, acesso por obra e registro de alterações' };
+/* modo GERAL (todas as obras): escolhido no seletor de obras, rota #geral; não aparece entre os módulos da obra */
+const MOD_GERAL = { id: 'geral', t: 'Visão geral das obras', g: 'Todas as obras', i: 'building-community', p: null, f: () => pgGeral };
+const temGeral = () => S.obras.length > 1;
+const SUBT = { geral: 'Resultados, planejamento e valores de todas as obras lado a lado', painel: 'Avanço, contrato, produção e alertas da obra',obras: 'Ficha, pendências, documentos SEPLAN, aditivos e certidões', rdo: 'Registro diário: clima, efetivo, equipamentos, serviços, ocorrências e fotos', producaomes: 'Memória de cálculo diária e quadro de produção do mês por item', producao: 'Massa aplicada × tickets da usina e taxa de ligante', equipamentos: 'Frota, abastecimento, manutenções e horas', maodeobra: 'Efetivo, ASO, EPI e histograma', orcamento: 'Itens contratados, executado, medido e saldo', planejamento: 'EAP, cronograma e histograma previsto', medicao: 'Boletim, memória de cálculo e checklist da fiscalização', custos: 'Custo real, alimentação, alojamento e transporte, com comprovantes', pendinfo: 'O que falta no sistema e a quem pedir', suprimentos: 'Estoque, pedidos e entradas no canteiro', relatorios: 'Documentos no padrão NIEMAIA para a fiscalização e a diretoria', usuarios: 'Perfis, acesso por obra e registro de alterações' };
 
 async function iniciar() {
   const { data: { session } } = await sb.auth.getSession();
@@ -1173,6 +1150,9 @@ async function iniciar() {
   if (!S.obras.length) { $('#app').innerHTML = `<div class="login"><div class="simples" style="grid-column:1/-1"><div class="card" style="max-width:440px"><img class="logo" src="${logoTema()}" alt="" style="width:120px"><h2>Nenhuma obra liberada</h2><p><b>${h(S.me.nome)}</b>, sua conta está ativa. Peça ao administrador para liberar seu acesso em "Usuários e acesso".</p><button class="sair">Sair</button></div></div></div>`; $('.sair').onclick = () => sb.auth.signOut(); return; }
   let ult = null; try { ult = localStorage.getItem('niemaia_obra'); } catch (e) { }
   await trocarObra((S.obras.find(o => o.id === ult) || S.obras[0]).id, true);
+  /* ao entrar sem endereço de tela: abre direto na visão geral (gráficos das obras) */
+  if (temGeral() && !location.hash.slice(1)) history.replaceState(null, '', '#geral');
+  S.geral = temGeral() && location.hash === '#geral';
   estrutura();
   window.addEventListener('hashchange', rotear);
   rotear();
@@ -1180,20 +1160,21 @@ async function iniciar() {
   preCarregarLibs();
 }
 async function trocarObra(id, sem) {
+  if (id === 'geral') { if (location.hash === '#geral') rotear(); else location.hash = '#geral'; return; }
   S.obra = S.obras.find(o => o.id === id); S.ref = {};
   try { localStorage.setItem('niemaia_obra', id); } catch (e) { }
   S.perfil = await q(sb.rpc('perfil_obra', { p_obra: id }));
-  if (!sem) { estrutura(); rotear(); }
+  if (!sem) { if (S.geral) { location.hash = '#painel'; return; } estrutura(); rotear(); }
 }
 function estrutura() {
-  const mods = MODS.filter(m => !m.p || m.p.includes(S.perfil));
+  const mods = S.geral ? [MOD_GERAL] : MODS.filter(m => !m.p || m.p.includes(S.perfil));
   const grupos = [...new Set(mods.map(m => m.g))];
   const ini = (S.me.nome || S.me.email || '?').split(' ').filter(Boolean).map(p => p[0]).slice(0, 2).join('').toUpperCase();
   $('#app').innerHTML = `<div class="app"><aside class="side"><div class="side-canto" aria-hidden="true"><b></b></div><div class="marca"><img src="${LOGO_ESC}" alt="NIEMAIA Serviços e Equipamentos"><small>Gestão de obras</small></div>
-  <nav aria-label="Módulos">${grupos.map(g => `<div class="grp">${h(g)}</div>` + mods.filter(m => m.g === g).map(m => `<a href="#${m.id}" data-id="${m.id}" title="${h(m.t)}"><i class="ti ti-${m.i}" aria-hidden="true"></i><span>${h(m.t)}</span></a>`).join('')).join('')}</nav>
+  <nav aria-label="Módulos">${grupos.map(g => `<div class="grp">${h(g)}</div>` + mods.filter(m => m.g === g).map(m => `<a href="#${m.id}" data-id="${m.id}" title="${h(m.t)}"><i class="ti ti-${m.i}" aria-hidden="true"></i><span>${h(m.t)}</span></a>`).join('')).join('')}${S.geral ? `<div class="grp">Abrir obra</div>${S.obras.map(o => `<a href="#painel" data-obra="${o.id}" title="${h(o.codigo)} – ${h(o.nome)}"><i class="ti ti-building" aria-hidden="true"></i><span>${h(o.codigo)} – ${h(o.nome)}</span></a>`).join('')}` : ''}</nav>
   <div class="rod"><div class="rod-acoes"><button class="rTema"><i class="ti ti-contrast-2" aria-hidden="true"></i>Tema claro/escuro</button><button class="rSenha"><i class="ti ti-key" aria-hidden="true"></i>Alterar senha</button></div>NIEMAIA Construções · Sousa/PB</div></aside>
   <div class="main"><header class="top"><button class="menu-btn ic" aria-label="Recolher ou abrir o menu" title="Menu"><i class="ti ti-layout-sidebar" aria-hidden="true"></i></button>
-  <div class="obra"><span class="cod">${h(S.obra.codigo)}</span><select id="selObra" aria-label="Obra">${S.obras.map(o => `<option value="${o.id}" ${o.id === S.obra.id ? 'selected' : ''}>${h(o.codigo)} – ${h(o.nome)}</option>`).join('')}</select><span class="st">${badge(S.obra.status, L.status_obra)}</span></div>
+  <div class="obra"><span class="cod">${h(S.geral ? 'GERAL' : S.obra.codigo)}</span><select id="selObra" aria-label="Obra">${temGeral() ? `<option value="geral" ${S.geral ? 'selected' : ''}>GERAL – Todas as obras</option>` : ''}${S.obras.map(o => `<option value="${o.id}" ${!S.geral && o.id === S.obra.id ? 'selected' : ''}>${h(o.codigo)} – ${h(o.nome)}</option>`).join('')}</select>${S.geral ? '' : `<span class="st">${badge(S.obra.status, L.status_obra)}</span>`}</div>
   <span class="sp"></span><div class="user"><div class="av">${h(ini)}</div><div class="nm">${h(S.me.nome || S.me.email)}<small>${h(L.perfil[S.perfil] || '')}</small></div></div>
   <button id="btTema" class="ic"></button><button id="btSenha" class="ic" title="Alterar senha" aria-label="Alterar senha"><i class="ti ti-key" aria-hidden="true"></i></button><button id="btSair" title="Sair"><i class="ti ti-logout"></i>Sair</button></header>
   <div id="pend"></div><main class="cont" id="cont"></main></div><div class="scrim"></div>
@@ -1207,19 +1188,21 @@ function estrutura() {
   aplicarTema(temaAtual());
   $('.rSenha').onclick = trocarSenha; $('.rTema').onclick = () => $('#btTema').click();
   $('#btTema').onclick = () => { const novo = document.documentElement.dataset.tema === 'escuro' ? 'claro' : 'escuro'; try { localStorage.setItem('niemaia_tema', novo); } catch (e) { } aplicarTema(novo); if (S.charts.length) rotear(); };
-  $('.side').onclick = e => { if (e.target.closest('a')) $('.side').classList.remove('on'); };
+  $('.side').onclick = e => { const a = e.target.closest('a'); if (!a) return; $('.side').classList.remove('on'); if (a.dataset.obra) { e.preventDefault(); trocarObra(a.dataset.obra).catch(erro); } };
   $('.scrim').onclick = () => $('.side').classList.remove('on');
   $('.bmenu').onclick = () => $('.side').classList.add('on');
   mostrarPendentes();
 }
 async function rotear() {
   const id = (location.hash || '#painel').slice(1).split('-')[0];
-  let m = MODS.find(x => x.id === id && (!x.p || x.p.includes(S.perfil)));
+  const geral = id === 'geral' && temGeral();   /* o modo (GERAL ou obra) segue a rota: links e voltar do navegador funcionam */
+  if (geral !== !!S.geral) { S.geral = geral; estrutura(); }
+  let m = geral ? MOD_GERAL : MODS.find(x => x.id === id && (!x.p || x.p.includes(S.perfil)));
   if (!m) m = MODS[0];
   S.rota = m.id;
   $$('.side a, .bnav a').forEach(a => a.classList.toggle('at', a.dataset.id === m.id)); window.scrollTo(0, 0);
   S.charts.forEach(c => c.destroy()); S.charts = [];
-  const cont = $('#cont'); cont.innerHTML = `<div class="pghead"><div class="t"><span class="eyebrow">${h(m.id === 'geral' ? 'TODAS AS OBRAS' : S.obra.codigo)} <i></i> ${h(m.g || '')}</span><h1>${h(m.t)}</h1><p>${h(SUBT[m.id] || '')}</p></div></div><div id="pg"><div class="vazio">Carregando…</div></div>`;
+  const cont = $('#cont'); cont.innerHTML = `<div class="pghead"><div class="t"><span class="eyebrow">${h(geral ? 'GERAL' : S.obra.codigo)} <i></i> ${h(m.g || '')}</span><h1>${h(m.t)}</h1><p>${h(SUBT[m.id] || '')}</p></div></div><div id="pg"><div class="vazio">Carregando…</div></div>`;
   const el = $('#pg');
   S.nav++;
   try { await m.f()(el); } catch (e) { if (e && e.cancelado) return; erro(e); el.innerHTML = '<div class="vazio">Não foi possível carregar este módulo. <button class="lk" onclick="rotear()">Tentar de novo</button></div>'; }
@@ -1415,7 +1398,7 @@ function alertas(D, K) {
 }
 async function pgPainel(el) {
   const D = await dadosPainel(), K = indicadores(D), o = S.obra;
-  const al = alertas(D, K), CM = camadasVia(D.itens), T5 = resumoTop5(D, K);
+  const al = alertas(D, K), T5 = resumoTop5(D, K);
   const sub = (v, x) => v === null || v === undefined ? '–' : x;
   const lit = soma(D.diesel, x => x.litros), dval = soma(D.diesel, x => x.valor);
   el.innerHTML = `<p class="muted" style="margin:-10px 0 14px">${h(o.contratante || 'Contratante a preencher')}${K.termino ? ' · término previsto ' + dt(K.termino) : ''}</p>
@@ -1426,13 +1409,7 @@ async function pgPainel(el) {
    <div class="kpi"><span>Saldo do contrato</span><b>${sub(K.saldo, brl(K.saldo))}</b><small>contrato ${K.valorContr ? brl(K.valorContr) : '–'}${K.aditivo ? ' (aditivos ' + brl(K.aditivo) + ')' : ''}</small></div>
   </div>
   ${htmlTop5(T5, K)}
-  <div class="g2 painel-topo">
-   <div class="card via-card"><div class="card-h"><h3>Seção da via – avanço por camada</h3><a class="lk" href="#orcamento">Orçamento →</a></div>
-    ${CM.length ? `<div class="via3d" aria-hidden="true"><div class="via-cena">${CM.map((c, i) => `<div class="camada c-${c.k}" style="--i:${i};--p:${Math.min(100, c.p || 0)}%"><i></i></div>`).join('')}</div></div>
-    <ul class="via-leg">${CM.slice().reverse().map(c => `<li><span class="sw c-${c.k}"></span><b>${h(c.t)}</b><em>${pct(c.p)}</em><small>${c.n} ${c.n === 1 ? 'item' : 'itens'}${c.v ? ' · ' + brl(c.v) : ''}</small></li>`).join('')}</ul>` : '<p class="muted">Carregue o orçamento da obra para ver o avanço por camada.</p>'}
-   </div>
    <div class="card alertas"><div class="card-h"><h3>Alertas (${al.length})</h3><a class="lk" href="#pendinfo">Pendências →</a></div>${al.length ? al.map(([c, t]) => `<div class="b-${c}">${h(t)}</div>`).join('') : '<p class="muted">Sem alertas.</p>'}</div>
-  </div>
   <div class="kpis mini">
    <div class="kpi"><span>Efetivo no último RDO</span><b>${K.ultDia ? K.porDia[K.ultDia] : '–'}</b><small>${K.ultDia ? dt(K.ultDia) : 'sem RDO'} · ${D.rdos.length} RDO(s)</small></div>
    <div class="kpi"><span>Diesel abastecido</span><b>${nf(lit, 0)} l</b><small>${dval ? brl(dval) : 'informe o preço do diesel'}</small></div>
@@ -1441,7 +1418,7 @@ async function pgPainel(el) {
   </div>
   <div class="painel-abas"></div>
   <details class="card"><summary><h3 style="display:inline">Itens do contrato (${D.itens.length})</h3></summary><div class="tw"><table class="grid"><thead><tr><th>Descrição</th><th>Un</th><th class="n">Contratado</th><th class="n">Executado</th><th class="n">%</th><th class="n">Medido</th><th class="n">Saldo</th></tr></thead><tbody>${D.itens.map(i => `<tr><td>${h(i.descricao)}</td><td>${h(i.unidade)}</td><td class="n">${nf(i.qtd_contratada)}</td><td class="n">${nf(i.qtd_executada)}</td><td class="n">${pct(i.perc_executado)}</td><td class="n">${nf(i.qtd_medida_total)}</td><td class="n">${nf(i.qtd_saldo)}</td></tr>`).join('') || '<tr><td colspan="7" class="vazio">Orçamento sem itens. Importe a planilha vencedora em Orçamento.</td></tr>'}</tbody></table></div></details>`;
-  viaTilt($('.via3d', el)); graficosTop5(T5); contar($('.top5', el));
+  graficosTop5(T5); contar($('.top5', el));
   const lista = [
     { t: 'Execução', f: c => abaExecucao(c, D, K) },
     ...(pode('custos') ? [{ t: 'Custos', f: c => abaCustos(c, D, K) }] : []),
@@ -1449,36 +1426,6 @@ async function pgPainel(el) {
     { t: 'Planejamento', f: c => abaPlanejamento(c, D) }
   ];
   abas($('.painel-abas', el), lista);
-}
-/* camadas da via: agrupa os itens do orçamento pelo tipo de serviço */
-const CAMADAS = [   /* [chave, nome, regra]: ordem = de baixo para cima na seção */
-  ['terra', 'Terraplenagem', /ATERRO|CORTE|ESCAVA|COMPACTA|REGULARIZA|DESMAT|SOLO MOLE|JAZIDA|TERRAPLEN|ESPALHAMENTO/i],
-  ['subbase', 'Sub-base', /SUB-?BASE/i],
-  ['base', 'Base', /\bBASE\b|RECICLAGEM|REESTABILIZA/i],
-  ['lig', 'Imprimação e pintura', /IMPRIMA|PINTURA DE LIGA/i],
-  ['cbuq', 'Revestimento', /CBUQ|BETUMINOSO|PARALELEP[IÍ]PEDO/i],
-  ['dren', 'Drenagem', /TUBO|BOCA DE|BUEIRO|DRENO|\bPV\b|PO[CÇ]O DE VISITA|SARJET|DESCIDA D|ENTRADA D|SA[IÍ]DA D/i],
-  ['mfio', 'Meio-fio e calçada', /MEIO-?FIO|CAL[CÇ]ADA|RAMPA/i],
-  ['sinal', 'Sinalização', /SINALIZA|TACHA/i]
-];
-const ORDEM_TESTE = ['subbase', 'lig', 'dren', 'mfio', 'sinal', 'cbuq', 'base', 'terra'];   /* regra mais específica primeiro */
-function camadasVia(itens) {
-  const g = {};
-  itens.filter(i => Number(i.qtd_contratada) > 0).forEach(i => {
-    const d = i.descricao || '';
-    if (/TRANSPORTE|EMULS|CAP 50|ASFALTO DILU|INDICATIVA|RETIRADA DE PARALELEP|DEMOLI/i.test(d)) return;   /* insumos, transportes e serviços que não são camada */
-    const k = ORDEM_TESTE.find(k => CAMADAS.find(c => c[0] === k)[2].test(d)); if (!k) return;
-    const x = g[k] = g[k] || { k, t: CAMADAS.find(c => c[0] === k)[1], v: 0, e: 0, n: 0, ps: 0 };
-    const v = Number(i.valor_contratado) || 0, fr = Math.min(1, (Number(i.qtd_executada) || 0) / i.qtd_contratada);
-    x.v += v; x.e += v * fr; x.n++; x.ps += fr;
-  });
-  return CAMADAS.map(([k]) => g[k]).filter(Boolean).map(x => ({ ...x, p: 100 * (x.v > 0 ? x.e / x.v : x.ps / x.n) }));
-}
-function viaTilt(box) {
-  if (!box || matchMedia('(prefers-reduced-motion: reduce)').matches || matchMedia('(hover: none)').matches) return;
-  const cena = $('.via-cena', box);
-  box.onpointermove = e => { const r = box.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; cena.style.setProperty('--rx', (56 - y * 10) + 'deg'); cena.style.setProperty('--rz', (-36 + x * 14) + 'deg'); };
-  box.onpointerleave = () => { cena.style.removeProperty('--rx'); cena.style.removeProperty('--rz'); };
 }
 const cardG = (id, titulo, link, alt = 260, nota = '') => `<div class="card"><div class="card-h"><h3>${titulo}</h3>${link ? `<a class="lk" href="#${link[0]}">${link[1]} →</a>` : ''}</div><div class="gbox" style="height:${alt}px"><canvas id="${id}"></canvas></div>${nota ? `<p class="muted nota">${nota}</p>` : ''}</div>`;
 const vazioG = (id, t) => { const c = $('#' + id); if (c) c.parentNode.outerHTML = `<p class="muted gvazio">${t}</p>`; };
@@ -3620,9 +3567,15 @@ async function pgGeral(el) {
    <div class="kpi"><span>Saldo dos contratos</span><b title="${brl(T.saldo)}">${brlMi(T.saldo)}</b><small>contrato atualizado − medido aprovado</small></div>
    ${T.temCusto ? `<div class="kpi"><span>Resultado (executado − custo)</span><b title="${brl(T.resultado)}">${brlMi(T.resultado)}</b><small>custo real ${brl(T.custo)}${T.margem !== null ? ' · margem ' + pct(T.margem) : ''}${T.custoParcial ? ' · só obras com acesso a custos' : ''}</small></div>` : ''}
   </div>
+  <div class="geral-graf">
+   ${cardG('gV1', 'Contrato × executado × medido', null, 270, 'Executado = qtd. executada (memória de cálculo + CBUQ) × preço da planilha, limitado ao contratado. Medido = medições aprovadas.')}
+   ${cardG('gP1', 'Produção mensal por obra (R$)', null, 270, 'Memória de cálculo + CBUQ × preço da planilha, por mês de execução.')}
+   ${cardG('gL1', 'Prazo × físico por obra', null, 270, 'Prazo = dias desde a OS ÷ prazo atualizado. Previsto pela EAP; realizado = executado ÷ planilha.')}
+  </div>
   <div class="geral-obras">${O.map((x, i) => cardObraGeral(x, corO(i))).join('')}</div>
   <div class="geral-abas"></div>`;
-  $$('.go-abrir', el).forEach(b => b.onclick = async () => { try { await trocarObra(b.dataset.id, true); estrutura(); location.hash = '#' + b.dataset.dst; } catch (e) { erro(e); } });
+  grafValores(O); grafProducao(O, meses, corO); grafPrazo(O);
+  $$('.go-abrir', el).forEach(b => b.onclick = async () => { try { await trocarObra(b.dataset.id, true); location.hash = '#' + b.dataset.dst; } catch (e) { erro(e); } });
   $('#gXls').onclick = () => exportarGeral('xlsx', O, T);
   $('#gPdf').onclick = () => exportarGeral('pdf', O, T);
   abas($('.geral-abas', el), [
@@ -3661,34 +3614,48 @@ function cardObraGeral(x, c) {
 }
 
 function abaGeralValores(c, O, T, corO) {
-  c.innerHTML = `<div class="g2">${cardG('gV1', 'Contrato × executado × medido por obra', null, Math.max(240, 70 * O.length + 60), 'Executado = quantidade executada (memória de cálculo + CBUQ) × preço unitário da planilha, limitado ao contratado. Medido = medições aprovadas.')}${cardG('gV2', 'Composição da carteira', null, Math.max(240, 70 * O.length + 60))}</div>
-  <div class="tw"><table class="grid"><thead><tr><th>Obra</th><th>Situação</th><th class="n">Contrato (R$)</th><th class="n">Executado (R$)</th><th class="n">% exec.</th><th class="n">Medido aprov. (R$)</th><th class="n">% med.</th><th class="n">Executado a medir (R$)</th><th class="n">Saldo contrato (R$)</th>${T.temCusto ? '<th class="n">Custo real (R$)</th><th class="n">Resultado (R$)</th><th class="n">Margem</th>' : ''}</tr></thead>
+  c.innerHTML = `<div class="tw" style="margin-bottom:var(--s4)"><table class="grid"><thead><tr><th>Obra</th><th>Situação</th><th class="n">Contrato (R$)</th><th class="n">Executado (R$)</th><th class="n">% exec.</th><th class="n">Medido aprov. (R$)</th><th class="n">% med.</th><th class="n">Executado a medir (R$)</th><th class="n">Saldo contrato (R$)</th>${T.temCusto ? '<th class="n">Custo real (R$)</th><th class="n">Resultado (R$)</th><th class="n">Margem</th>' : ''}</tr></thead>
   <tbody>${O.map(x => `<tr><td><b>${h(x.o.codigo)}</b> <span class="muted">${h(x.o.nome)}</span></td><td>${badge(x.o.status, L.status_obra)}</td><td class="n">${nf(x.contrato)}</td><td class="n">${nf(x.exec)}</td><td class="n">${pct(x.execPct)}</td><td class="n">${nf(x.medido)}</td><td class="n">${pct(x.medPct)}</td><td class="n">${nf(x.aMedir)}</td><td class="n">${nf(x.saldo)}</td>${T.temCusto ? `<td class="n">${x.custo !== null ? nf(x.custo) : '–'}</td><td class="n">${x.resultado !== null ? nf(x.resultado) : '–'}</td><td class="n">${pct(x.margem)}</td>` : ''}</tr>`).join('')}</tbody>
   <tfoot><tr><td>Total</td><td></td><td class="n">${nf(T.contrato)}</td><td class="n">${nf(T.exec)}</td><td class="n">${pct(T.execPct)}</td><td class="n">${nf(T.medido)}</td><td class="n">${pct(T.medPct)}</td><td class="n">${nf(T.aMedir)}</td><td class="n">${nf(T.saldo)}</td>${T.temCusto ? `<td class="n">${nf(T.custo)}</td><td class="n">${nf(T.resultado)}</td><td class="n">${pct(T.margem)}</td>` : ''}</tr></tfoot></table></div>
-  ${T.custoParcial && T.temCusto ? '<p class="muted nota">Custo e resultado somam só as obras em que seu perfil tem acesso a custos.</p>' : ''}`;
+  ${T.custoParcial && T.temCusto ? '<p class="muted nota">Custo e resultado somam só as obras em que seu perfil tem acesso a custos.</p>' : ''}
+  <div class="g2 g2-igual">${cardG('gV2', 'Composição da carteira', null, 250)}<div class="card"><div class="card-h"><h3>Executado ainda não medido</h3></div><ul class="lista-at go-lista">${O.map(x => `<li><b>${h(x.o.codigo)}</b><span>${brl(x.aMedir)}</span><small>executado ${brl(x.exec)} · medido ${brl(x.medido)}</small></li>`).join('')}</ul><p class="muted nota">Valor que já pode entrar nas próximas medições (preço da planilha).</p></div></div>`;
+  const lab = O.map(x => x.o.codigo);
+  grafico($('#gV2'), { type: 'doughnut', data: { labels: lab, datasets: [{ data: O.map(x => x.contrato), backgroundColor: O.map((x, i) => corO(i)), borderColor: cor('--sup'), borderWidth: 2 }] },
+    options: { maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: x => `${x.label}: ${brl(x.parsed)} (${pct(T.contrato ? 100 * x.parsed / T.contrato : null)})` } } } } });
+}
+/* ---- gráficos principais (topo da visão geral) ---- */
+function grafValores(O) {
   const lab = O.map(x => x.o.codigo);
   grafico($('#gV1'), { type: 'bar', data: { labels: lab, datasets: [
     { label: 'Contrato', data: O.map(x => x.contrato), backgroundColor: cor('--lin-forte'), borderRadius: 4, maxBarThickness: 16 },
     { label: 'Executado', data: O.map(x => x.exec), backgroundColor: cor('--lar'), borderRadius: 4, maxBarThickness: 16 },
     { label: 'Medido aprovado', data: O.map(x => x.medido), backgroundColor: cor('--az'), borderRadius: 4, maxBarThickness: 16 }] },
     options: { indexAxis: 'y', maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: x => `${x.dataset.label}: ${brl(x.parsed.x)}` } } }, scales: { x: { beginAtZero: true, ticks: { callback: brlK } }, y: { grid: { display: false } } } } });
-  grafico($('#gV2'), { type: 'doughnut', data: { labels: lab, datasets: [{ data: O.map(x => x.contrato), backgroundColor: O.map((x, i) => corO(i)), borderColor: cor('--sup'), borderWidth: 2 }] },
-    options: { maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: x => `${x.label}: ${brl(x.parsed)} (${pct(T.contrato ? 100 * x.parsed / T.contrato : null)})` } } } } });
+}
+function grafProducao(O, meses, corO) {
+  const totMes = meses.map(m => soma(O, x => x.prodMes[m]));
+  if (!totMes.some(v => v > 0)) return vazioG('gP1', 'Sem produção lançada nos últimos 6 meses. A memória de cálculo é preenchida pelos RDOs aprovados e pelas fichas.');
+  grafico($('#gP1'), { type: 'bar', data: { labels: meses.map(mesLbl), datasets: O.map((x, i) => ({ label: x.o.codigo, data: meses.map(m => x.prodMes[m]), backgroundColor: corO(i), borderRadius: 3, stack: 's', maxBarThickness: 34 })) },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { filter: t => t.parsed.y > 0, callbacks: { label: t => `${t.dataset.label}: ${brl(t.parsed.y)}`, footer: it => 'Total: ' + brl(totMes[it[0].dataIndex]) } } }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { callback: brlK } } } } });
+}
+function grafPrazo(O) {
+  grafico($('#gL1'), { type: 'bar', data: { labels: O.map(x => x.o.codigo), datasets: [
+    { label: 'Prazo decorrido', data: O.map(x => x.prazoPct === null ? null : Math.min(100, x.prazoPct)), backgroundColor: cor('--lin-forte'), borderRadius: 4, maxBarThickness: 14 },
+    { label: 'Físico previsto (EAP)', data: O.map(x => x.desvio !== null ? x.prev : null), backgroundColor: cor('--sec'), borderRadius: 4, maxBarThickness: 14 },
+    { label: 'Físico realizado', data: O.map(x => x.fis), backgroundColor: cor('--lar'), borderRadius: 4, maxBarThickness: 14 }] },
+    options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: t => `${t.dataset.label}: ${t.parsed.x === null ? 'a preencher' : nf(t.parsed.x, 1) + '%'}` } } }, scales: { x: { min: 0, max: 100, ticks: { callback: v => v + '%' } }, y: { grid: { display: false } } } } });
 }
 
 function abaGeralProducao(c, O, T, meses, corO) {
   const totMes = meses.map(m => soma(O, x => x.prodMes[m]));
-  const temProd = totMes.some(v => v > 0), mAt = meses[meses.length - 1], mAnt = meses[meses.length - 2];
+  const mAt = meses[meses.length - 1], mAnt = meses[meses.length - 2];
   const comC = O.filter(x => x.podeC);
   c.innerHTML = `<div class="kpis mini">
     <div class="kpi"><span>Produção em ${mesLbl(mAt)}</span><b>${brl(totMes[totMes.length - 1])}</b><small>${mAnt ? `${mesLbl(mAnt)}: ${brl(totMes[totMes.length - 2])}` : ''}</small></div>
     <div class="kpi"><span>Média mensal (${meses.length} meses)</span><b>${brl(soma(totMes, v => v) / meses.length)}</b><small>todas as obras, preço da planilha</small></div>
     ${O.map(x => `<div class="kpi"><span>${h(x.o.codigo)} em ${mesLbl(mAt)}</span><b>${brl(x.prodUlt)}</b><small>${T.exec ? pct(100 * x.exec / T.exec) + ' do executado total' : 'sem execução'}</small></div>`).join('')}
   </div>
-  <div class="g2">${cardG('gP1', 'Produção mensal por obra (R$)', ['producaomes', 'Produção mensal da obra'], 290, 'Memória de cálculo diária e produção de CBUQ × preço unitário da planilha, por mês de execução.')}${comC.length ? cardG('gP2', 'Custo real × produção (últimos 6 meses)', ['custos', 'Custos da obra'], 290, 'Custo real = lançamentos + horas de máquina × custo horário + diesel dos abastecimentos.' + (comC.length < O.length ? ' Só obras com acesso a custos.' : '')) : '<div class="card"><p class="muted">Seu perfil não tem acesso a custos.</p></div>'}</div>`;
-  if (!temProd) vazioG('gP1', 'Sem produção lançada nos últimos 6 meses. A memória de cálculo é preenchida pelos RDOs aprovados e pelas fichas.');
-  else grafico($('#gP1'), { type: 'bar', data: { labels: meses.map(mesLbl), datasets: O.map((x, i) => ({ label: x.o.codigo, data: meses.map(m => x.prodMes[m]), backgroundColor: corO(i), borderRadius: 3, stack: 's', maxBarThickness: 34 })) },
-    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { filter: t => t.parsed.y > 0, callbacks: { label: t => `${t.dataset.label}: ${brl(t.parsed.y)}`, footer: it => 'Total: ' + brl(totMes[it[0].dataIndex]) } } }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { callback: brlK } } } } });
+  ${comC.length ? cardG('gP2', 'Custo real × produção (últimos 6 meses)', null, 290, 'Custo real = lançamentos + horas de máquina × custo horário + diesel dos abastecimentos.' + (comC.length < O.length ? ' Só obras com acesso a custos.' : '')) : '<div class="card"><p class="muted">Seu perfil não tem acesso a custos.</p></div>'}`;
   if (comC.length) {
     const cM = meses.map(m => soma(comC, x => x.custoMes[m])), pM = meses.map(m => soma(comC, x => x.prodMes[m]));
     if (!cM.some(Boolean) && !pM.some(Boolean)) vazioG('gP2', 'Sem custo nem produção nos últimos 6 meses.');
@@ -3704,16 +3671,10 @@ function abaGeralPlanejamento(c, O, corO) {
   const atras = O.flatMap(x => x.atras.map(a => ({ ...a, cod: x.o.codigo }))).sort((a, b) => a.fim_previsto < b.fim_previsto ? -1 : 1);
   const prox = O.flatMap(x => x.prox.map(a => ({ ...a, cod: x.o.codigo }))).sort((a, b) => a.inicio_previsto < b.inicio_previsto ? -1 : 1);
   const li = (a, d) => `<li><b>${h(a.cod)}</b><span>${h(a.codigo ? a.codigo + ' – ' : '')}${h(a.nome)}</span><small>${d} · ${pct(a.percentual)}${a.frente ? ' · ' + h(a.frente) : ''}</small></li>`;
-  c.innerHTML = `<div class="g2">${cardG('gL1', 'Prazo × físico por obra', ['planejamento', 'Planejamento da obra'], Math.max(230, 80 * O.length + 60), 'Prazo decorrido = dias desde a OS/início ÷ prazo atualizado. Previsto e realizado vêm da EAP (peso pelo valor do item); o físico pelos itens = executado ÷ planilha.')}
-   <div class="card"><div class="card-h"><h3>Medições</h3><a class="lk" href="#medicao">Medição →</a></div><div class="tw" style="box-shadow:none"><table class="grid"><thead><tr><th>Obra</th><th>Última</th><th>Período</th><th>Situação</th></tr></thead><tbody>${O.map(x => `<tr><td><b>${h(x.o.codigo)}</b></td>${x.ultMed ? `<td>nº ${x.ultMed.numero}</td><td>${dt(x.ultMed.periodo_inicio)} a ${dt(x.ultMed.periodo_fim)}</td><td>${badge(x.ultMed.status, L.status_med)}</td>` : '<td colspan="3" class="muted">Nenhuma medição</td>'}</tr>`).join('')}</tbody></table></div></div></div>
+  c.innerHTML = `<div><div class="card"><div class="card-h"><h3>Medições</h3></div><div class="tw" style="box-shadow:none"><table class="grid"><thead><tr><th>Obra</th><th>Última</th><th>Período</th><th>Situação</th></tr></thead><tbody>${O.map(x => `<tr><td><b>${h(x.o.codigo)}</b></td>${x.ultMed ? `<td>nº ${x.ultMed.numero}</td><td>${dt(x.ultMed.periodo_inicio)} a ${dt(x.ultMed.periodo_fim)}</td><td>${badge(x.ultMed.status, L.status_med)}</td>` : '<td colspan="3" class="muted">Nenhuma medição</td>'}</tr>`).join('')}</tbody></table></div></div></div>
   <div class="g2 g2-igual"><div class="card"><div class="card-h"><h3>Atividades atrasadas (${atras.length})</h3></div>${atras.length ? `<ul class="lista-at go-lista">${atras.slice(0, 15).map(a => li(a, 'fim previsto ' + dt(a.fim_previsto))).join('')}</ul>${atras.length > 15 ? `<p class="muted">+${atras.length - 15} atividade(s).</p>` : ''}` : '<p class="muted">Nenhuma atividade com prazo vencido.</p>'}</div>
   <div class="card"><div class="card-h"><h3>Começam nos próximos 15 dias (${prox.length})</h3></div>${prox.length ? `<ul class="lista-at go-lista">${prox.slice(0, 15).map(a => li(a, 'início ' + dt(a.inicio_previsto))).join('')}</ul>${prox.length > 15 ? `<p class="muted">+${prox.length - 15} atividade(s).</p>` : ''}` : '<p class="muted">Nenhuma atividade prevista para começar.</p>'}</div></div>
   ${O.some(x => x.semData) ? `<p class="muted nota">Atividades da EAP sem datas previstas não entram no previsto: ${O.filter(x => x.semData).map(x => `${h(x.o.codigo)} ${x.semData} de ${x.nAt}`).join(' · ')}. Complete as datas em Planejamento.</p>` : ''}`;
-  grafico($('#gL1'), { type: 'bar', data: { labels: O.map(x => x.o.codigo), datasets: [
-    { label: 'Prazo decorrido', data: O.map(x => x.prazoPct === null ? null : Math.min(100, x.prazoPct)), backgroundColor: cor('--lin-forte'), borderRadius: 4, maxBarThickness: 14 },
-    { label: 'Físico previsto (EAP)', data: O.map(x => x.desvio !== null ? x.prev : null), backgroundColor: cor('--sec'), borderRadius: 4, maxBarThickness: 14 },
-    { label: 'Físico realizado (itens)', data: O.map(x => x.fis), backgroundColor: cor('--lar'), borderRadius: 4, maxBarThickness: 14 }] },
-    options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: t => `${t.dataset.label}: ${t.parsed.x === null ? 'a preencher' : nf(t.parsed.x, 1) + '%'}` } } }, scales: { x: { min: 0, max: 100, ticks: { callback: v => v + '%' } }, y: { grid: { display: false } } } } });
 }
 
 async function exportarGeral(tipo, O, T) {

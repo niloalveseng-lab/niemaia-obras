@@ -159,7 +159,7 @@ function alertas(D, K) {
 }
 async function pgPainel(el) {
   const D = await dadosPainel(), K = indicadores(D), o = S.obra;
-  const al = alertas(D, K), CM = camadasVia(D.itens), T5 = resumoTop5(D, K);
+  const al = alertas(D, K), T5 = resumoTop5(D, K);
   const sub = (v, x) => v === null || v === undefined ? '–' : x;
   const lit = soma(D.diesel, x => x.litros), dval = soma(D.diesel, x => x.valor);
   el.innerHTML = `<p class="muted" style="margin:-10px 0 14px">${h(o.contratante || 'Contratante a preencher')}${K.termino ? ' · término previsto ' + dt(K.termino) : ''}</p>
@@ -170,13 +170,7 @@ async function pgPainel(el) {
    <div class="kpi"><span>Saldo do contrato</span><b>${sub(K.saldo, brl(K.saldo))}</b><small>contrato ${K.valorContr ? brl(K.valorContr) : '–'}${K.aditivo ? ' (aditivos ' + brl(K.aditivo) + ')' : ''}</small></div>
   </div>
   ${htmlTop5(T5, K)}
-  <div class="g2 painel-topo">
-   <div class="card via-card"><div class="card-h"><h3>Seção da via – avanço por camada</h3><a class="lk" href="#orcamento">Orçamento →</a></div>
-    ${CM.length ? `<div class="via3d" aria-hidden="true"><div class="via-cena">${CM.map((c, i) => `<div class="camada c-${c.k}" style="--i:${i};--p:${Math.min(100, c.p || 0)}%"><i></i></div>`).join('')}</div></div>
-    <ul class="via-leg">${CM.slice().reverse().map(c => `<li><span class="sw c-${c.k}"></span><b>${h(c.t)}</b><em>${pct(c.p)}</em><small>${c.n} ${c.n === 1 ? 'item' : 'itens'}${c.v ? ' · ' + brl(c.v) : ''}</small></li>`).join('')}</ul>` : '<p class="muted">Carregue o orçamento da obra para ver o avanço por camada.</p>'}
-   </div>
    <div class="card alertas"><div class="card-h"><h3>Alertas (${al.length})</h3><a class="lk" href="#pendinfo">Pendências →</a></div>${al.length ? al.map(([c, t]) => `<div class="b-${c}">${h(t)}</div>`).join('') : '<p class="muted">Sem alertas.</p>'}</div>
-  </div>
   <div class="kpis mini">
    <div class="kpi"><span>Efetivo no último RDO</span><b>${K.ultDia ? K.porDia[K.ultDia] : '–'}</b><small>${K.ultDia ? dt(K.ultDia) : 'sem RDO'} · ${D.rdos.length} RDO(s)</small></div>
    <div class="kpi"><span>Diesel abastecido</span><b>${nf(lit, 0)} l</b><small>${dval ? brl(dval) : 'informe o preço do diesel'}</small></div>
@@ -185,7 +179,7 @@ async function pgPainel(el) {
   </div>
   <div class="painel-abas"></div>
   <details class="card"><summary><h3 style="display:inline">Itens do contrato (${D.itens.length})</h3></summary><div class="tw"><table class="grid"><thead><tr><th>Descrição</th><th>Un</th><th class="n">Contratado</th><th class="n">Executado</th><th class="n">%</th><th class="n">Medido</th><th class="n">Saldo</th></tr></thead><tbody>${D.itens.map(i => `<tr><td>${h(i.descricao)}</td><td>${h(i.unidade)}</td><td class="n">${nf(i.qtd_contratada)}</td><td class="n">${nf(i.qtd_executada)}</td><td class="n">${pct(i.perc_executado)}</td><td class="n">${nf(i.qtd_medida_total)}</td><td class="n">${nf(i.qtd_saldo)}</td></tr>`).join('') || '<tr><td colspan="7" class="vazio">Orçamento sem itens. Importe a planilha vencedora em Orçamento.</td></tr>'}</tbody></table></div></details>`;
-  viaTilt($('.via3d', el)); graficosTop5(T5); contar($('.top5', el));
+  graficosTop5(T5); contar($('.top5', el));
   const lista = [
     { t: 'Execução', f: c => abaExecucao(c, D, K) },
     ...(pode('custos') ? [{ t: 'Custos', f: c => abaCustos(c, D, K) }] : []),
@@ -193,36 +187,6 @@ async function pgPainel(el) {
     { t: 'Planejamento', f: c => abaPlanejamento(c, D) }
   ];
   abas($('.painel-abas', el), lista);
-}
-/* camadas da via: agrupa os itens do orçamento pelo tipo de serviço */
-const CAMADAS = [   /* [chave, nome, regra]: ordem = de baixo para cima na seção */
-  ['terra', 'Terraplenagem', /ATERRO|CORTE|ESCAVA|COMPACTA|REGULARIZA|DESMAT|SOLO MOLE|JAZIDA|TERRAPLEN|ESPALHAMENTO/i],
-  ['subbase', 'Sub-base', /SUB-?BASE/i],
-  ['base', 'Base', /\bBASE\b|RECICLAGEM|REESTABILIZA/i],
-  ['lig', 'Imprimação e pintura', /IMPRIMA|PINTURA DE LIGA/i],
-  ['cbuq', 'Revestimento', /CBUQ|BETUMINOSO|PARALELEP[IÍ]PEDO/i],
-  ['dren', 'Drenagem', /TUBO|BOCA DE|BUEIRO|DRENO|\bPV\b|PO[CÇ]O DE VISITA|SARJET|DESCIDA D|ENTRADA D|SA[IÍ]DA D/i],
-  ['mfio', 'Meio-fio e calçada', /MEIO-?FIO|CAL[CÇ]ADA|RAMPA/i],
-  ['sinal', 'Sinalização', /SINALIZA|TACHA/i]
-];
-const ORDEM_TESTE = ['subbase', 'lig', 'dren', 'mfio', 'sinal', 'cbuq', 'base', 'terra'];   /* regra mais específica primeiro */
-function camadasVia(itens) {
-  const g = {};
-  itens.filter(i => Number(i.qtd_contratada) > 0).forEach(i => {
-    const d = i.descricao || '';
-    if (/TRANSPORTE|EMULS|CAP 50|ASFALTO DILU|INDICATIVA|RETIRADA DE PARALELEP|DEMOLI/i.test(d)) return;   /* insumos, transportes e serviços que não são camada */
-    const k = ORDEM_TESTE.find(k => CAMADAS.find(c => c[0] === k)[2].test(d)); if (!k) return;
-    const x = g[k] = g[k] || { k, t: CAMADAS.find(c => c[0] === k)[1], v: 0, e: 0, n: 0, ps: 0 };
-    const v = Number(i.valor_contratado) || 0, fr = Math.min(1, (Number(i.qtd_executada) || 0) / i.qtd_contratada);
-    x.v += v; x.e += v * fr; x.n++; x.ps += fr;
-  });
-  return CAMADAS.map(([k]) => g[k]).filter(Boolean).map(x => ({ ...x, p: 100 * (x.v > 0 ? x.e / x.v : x.ps / x.n) }));
-}
-function viaTilt(box) {
-  if (!box || matchMedia('(prefers-reduced-motion: reduce)').matches || matchMedia('(hover: none)').matches) return;
-  const cena = $('.via-cena', box);
-  box.onpointermove = e => { const r = box.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; cena.style.setProperty('--rx', (56 - y * 10) + 'deg'); cena.style.setProperty('--rz', (-36 + x * 14) + 'deg'); };
-  box.onpointerleave = () => { cena.style.removeProperty('--rx'); cena.style.removeProperty('--rz'); };
 }
 const cardG = (id, titulo, link, alt = 260, nota = '') => `<div class="card"><div class="card-h"><h3>${titulo}</h3>${link ? `<a class="lk" href="#${link[0]}">${link[1]} →</a>` : ''}</div><div class="gbox" style="height:${alt}px"><canvas id="${id}"></canvas></div>${nota ? `<p class="muted nota">${nota}</p>` : ''}</div>`;
 const vazioG = (id, t) => { const c = $('#' + id); if (c) c.parentNode.outerHTML = `<p class="muted gvazio">${t}</p>`; };
