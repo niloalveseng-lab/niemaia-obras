@@ -588,6 +588,7 @@ function trocarSenha() {
 }
 const MODS = [
   { id: 'painel', t: 'Painel', g: 'Visão geral', i: 'layout-dashboard', p: null, f: () => pgPainel },
+  { id: 'geral', t: 'Visão geral das obras', g: 'Visão geral', i: 'building-community', p: null, f: () => pgGeral },
   { id: 'obras', t: 'Obras e documentos', g: 'Visão geral', i: 'building', p: null, f: () => pgObras },
   { id: 'rdo', t: 'Diário de Obra (RDO)', g: 'Campo', i: 'notebook', p: ['admin', 'gestor', 'auxiliar', 'apontador', 'fiscal'], f: () => pgRdo },
   { id: 'producaomes', t: 'Produção mensal', g: 'Campo', i: 'chart-bar', p: ['admin', 'gestor', 'auxiliar', 'apontador', 'fiscal'], f: () => pgProdMes },
@@ -603,7 +604,7 @@ const MODS = [
   { id: 'pendinfo', t: 'Informações pendentes', g: 'Gestão', i: 'list-check', p: ['admin', 'gestor', 'auxiliar'], f: () => pgInfoPend },
   { id: 'usuarios', t: 'Usuários e acesso', g: 'Gestão', i: 'shield-lock', p: ['admin'], f: () => pgUsuarios }
 ];
-const SUBT = { painel: 'Avanço, contrato, produção e alertas da obra', obras: 'Ficha, pendências, documentos SEPLAN, aditivos e certidões', rdo: 'Registro diário: clima, efetivo, equipamentos, serviços, ocorrências e fotos', producaomes: 'Memória de cálculo diária e quadro de produção do mês por item', producao: 'Massa aplicada × tickets da usina e taxa de ligante', equipamentos: 'Frota, abastecimento, manutenções e horas', maodeobra: 'Efetivo, ASO, EPI e histograma', orcamento: 'Itens contratados, executado, medido e saldo', planejamento: 'EAP, cronograma e histograma previsto', medicao: 'Boletim, memória de cálculo e checklist da fiscalização', custos: 'Custo real, alimentação, alojamento e transporte, com comprovantes', pendinfo: 'O que falta no sistema e a quem pedir', suprimentos: 'Estoque, pedidos e entradas no canteiro', relatorios: 'Documentos no padrão NIEMAIA para a fiscalização e a diretoria', usuarios: 'Perfis, acesso por obra e registro de alterações' };
+const SUBT = { painel: 'Avanço, contrato, produção e alertas da obra', geral: 'Resultados, planejamento e valores de todas as obras lado a lado',obras: 'Ficha, pendências, documentos SEPLAN, aditivos e certidões', rdo: 'Registro diário: clima, efetivo, equipamentos, serviços, ocorrências e fotos', producaomes: 'Memória de cálculo diária e quadro de produção do mês por item', producao: 'Massa aplicada × tickets da usina e taxa de ligante', equipamentos: 'Frota, abastecimento, manutenções e horas', maodeobra: 'Efetivo, ASO, EPI e histograma', orcamento: 'Itens contratados, executado, medido e saldo', planejamento: 'EAP, cronograma e histograma previsto', medicao: 'Boletim, memória de cálculo e checklist da fiscalização', custos: 'Custo real, alimentação, alojamento e transporte, com comprovantes', pendinfo: 'O que falta no sistema e a quem pedir', suprimentos: 'Estoque, pedidos e entradas no canteiro', relatorios: 'Documentos no padrão NIEMAIA para a fiscalização e a diretoria', usuarios: 'Perfis, acesso por obra e registro de alterações' };
 
 async function iniciar() {
   const { data: { session } } = await sb.auth.getSession();
@@ -661,7 +662,7 @@ async function rotear() {
   S.rota = m.id;
   $$('.side a, .bnav a').forEach(a => a.classList.toggle('at', a.dataset.id === m.id)); window.scrollTo(0, 0);
   S.charts.forEach(c => c.destroy()); S.charts = [];
-  const cont = $('#cont'); cont.innerHTML = `<div class="pghead"><div class="t"><span class="eyebrow">${h(S.obra.codigo)} <i></i> ${h(m.g || '')}</span><h1>${h(m.t)}</h1><p>${h(SUBT[m.id] || '')}</p></div></div><div id="pg"><div class="vazio">Carregando…</div></div>`;
+  const cont = $('#cont'); cont.innerHTML = `<div class="pghead"><div class="t"><span class="eyebrow">${h(m.id === 'geral' ? 'TODAS AS OBRAS' : S.obra.codigo)} <i></i> ${h(m.g || '')}</span><h1>${h(m.t)}</h1><p>${h(SUBT[m.id] || '')}</p></div></div><div id="pg"><div class="vazio">Carregando…</div></div>`;
   const el = $('#pg');
   S.nav++;
   try { await m.f()(el); } catch (e) { if (e && e.cancelado) return; erro(e); el.innerHTML = '<div class="vazio">Não foi possível carregar este módulo. <button class="lk" onclick="rotear()">Tentar de novo</button></div>'; }

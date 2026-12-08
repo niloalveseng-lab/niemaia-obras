@@ -11,7 +11,7 @@ R = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(R))
 import build  # noqa
 
-MODS = ['painel', 'obras', 'rdo', 'producaomes', 'producao', 'equipamentos', 'maodeobra', 'orcamento',
+MODS = ['painel', 'geral', 'obras', 'rdo', 'producaomes', 'producao', 'equipamentos', 'maodeobra', 'orcamento',
         'planejamento', 'medicao', 'custos', 'suprimentos', 'relatorios', 'pendinfo', 'usuarios']
 
 def gerar_html():

@@ -505,3 +505,30 @@ details.card>summary h3{margin:0}
   #pg > p.muted:first-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;position:relative}
   #pg > p.muted:first-child.aberta{display:block}
 }
+/* ===== Visão geral das obras ===== */
+.geral-bar{margin:-6px 0 var(--s3)}
+.geral-bar button i{margin-right:6px}
+.geral-obras{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--s4);margin-bottom:var(--s2)}
+.go-card{position:relative;display:flex;flex-direction:column;gap:var(--s3);margin:0;border-top:4px solid var(--c)}
+.go-h>div{display:flex;align-items:center;gap:var(--s2);justify-content:space-between}
+.go-cod{font-weight:700;letter-spacing:.08em;font-size:13px;color:var(--c)}
+.go-h h3{margin:6px 0 2px;font-size:16px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.go-h p{margin:0;font-size:12.5px}
+.go-leitura{padding:8px 12px;border-radius:var(--r2);font-size:13px;font-weight:500}
+.go-barras{display:grid;gap:6px}
+.go-barras span{display:flex;gap:6px;align-items:baseline;font-size:12.5px;color:var(--sec)}
+.go-barras b{color:var(--txt);font-variant-numeric:tabular-nums}
+.go-barras em{font-style:normal;margin-left:auto;color:var(--mut)}
+.go-barras em.neg{color:var(--er)}
+.go-barras .kbar i{background:var(--c)}
+.go-num{display:grid;grid-template-columns:1fr 1fr;gap:10px var(--s3);margin:0}
+.go-num dt{font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.go-num dd{margin:2px 0 0;font-weight:600;font-variant-numeric:tabular-nums}
+.go-num dd small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+.go-sinais{list-style:none;margin:0;padding:var(--s2) 0 0;border-top:1px solid var(--lin2);display:grid;gap:6px;font-size:13px;color:var(--txt2)}
+.go-sinais i{color:var(--sec);margin-right:6px}
+.go-acoes{display:flex;gap:var(--s2);margin-top:auto;flex-wrap:wrap}
+.go-lista li{grid-template-columns:auto 1fr}
+.go-lista li>b{font-size:11.5px;letter-spacing:.06em;color:var(--sec)}
+.g2-igual{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:900px){.g2-igual{grid-template-columns:1fr}.geral-obras{grid-template-columns:1fr}}
