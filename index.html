@@ -972,16 +972,22 @@ async function abrirAnexo(bucket, caminho, nome) {
   const u = await q(sb.storage.from(bucket).createSignedUrl(caminho, 600));
   const a = document.createElement('a'); a.href = u.signedUrl; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
 }
+/* traz a aba para a vista rolando só a faixa de abas (scrollIntoView rolava a página inteira até as abas ao abrir a tela) */
+function abaVisivel(b, suave) {
+  const tb = b.parentNode, l = b.offsetLeft, r = l + b.offsetWidth;
+  const alvo = l < tb.scrollLeft ? l - 8 : r > tb.scrollLeft + tb.clientWidth ? r - tb.clientWidth + 8 : null;
+  if (alvo !== null) tb.scrollTo({ left: Math.max(0, alvo), behavior: suave && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
+}
 function abas(el, lista, ini) {
   el.innerHTML = `<div class="tabs" role="tablist">${lista.map((a, i) => `<button data-i="${i}" role="tab">${h(a.t)}</button>`).join('')}<i class="tabs-ind" aria-hidden="true"></i></div><div class="tabc"></div>`;
   const ind = $('.tabs-ind', el); let primeira = true;
-  const marcar = b => { if (!b) return; if (primeira) { ind.style.transition = 'none'; } ind.style.transform = `translateX(${b.offsetLeft}px) scaleX(${b.offsetWidth})`; if (primeira) { void ind.offsetWidth; ind.style.transition = ''; primeira = false; } b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
+  const marcar = b => { if (!b) return; if (primeira) { ind.style.transition = 'none'; } ind.style.transform = `translateX(${b.offsetLeft}px) scaleX(${b.offsetWidth})`; if (primeira) { void ind.offsetWidth; ind.style.transition = ''; primeira = false; } abaVisivel(b); };
   const ir = async i => { S.nav++; $$('.tabs button', el).forEach(b => { b.classList.toggle('at', b.dataset.i == i); b.setAttribute('aria-selected', b.dataset.i == i); }); requestAnimationFrame(() => marcar($(`.tabs button[data-i="${i}"]`, el))); const c = $('.tabc', el); c.innerHTML = '<div class="vazio">Carregando…</div>'; try { await lista[i].f(c); } catch (e) { if (e && e.cancelado) return; erro(e); c.innerHTML = '<div class="vazio">Não foi possível carregar. <button class="lk" onclick="rotear()">Tentar de novo</button></div>'; } };
   const tb = $('.tabs', el);
   /* abas que não cabem: sombra na borda indica que há mais para rolar; a aba escolhida vem para a vista */
   const bordas = () => { tb.classList.toggle('mais-d', tb.scrollLeft + tb.clientWidth < tb.scrollWidth - 2); tb.classList.toggle('mais-e', tb.scrollLeft > 2); };
   tb.addEventListener('scroll', bordas, { passive: true }); requestAnimationFrame(bordas);
-  tb.onclick = e => { const b = e.target.closest('button'); if (b) { ir(+b.dataset.i); b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } };
+  tb.onclick = e => { const b = e.target.closest('button'); if (b) { ir(+b.dataset.i); abaVisivel(b, true); } };
   ir(ini || 0);
 }
 /* tabelas com rolagem horizontal alcançáveis pelo teclado (WCAG 2.1.1) */

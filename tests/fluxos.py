@@ -48,6 +48,7 @@ async def main():
         ctx = await b.new_context(); pg = await ctx.new_page(); pg.on('pageerror', lambda e: falhas.append(f'geral: erro JS {e}'))
         await pg.goto(pagina); await pg.wait_for_timeout(800)
         if not await pg.query_selector('.geral-obras'): falhas.append('geral: entrada não abriu a visão geral')
+        if await pg.evaluate('window.scrollY') > 0: falhas.append('geral: página não abriu no topo')
         if await pg.eval_on_selector('#selObra', 'e => e.value') != 'geral': falhas.append('geral: seletor não mostra GERAL')
         if await pg.query_selector('.side a[data-id="rdo"]'): falhas.append('geral: menu de obra aparece no modo geral')
         await pg.select_option('#selObra', 'o2'); await pg.wait_for_timeout(800)
