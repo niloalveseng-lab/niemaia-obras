@@ -54,7 +54,7 @@ async function rdoEditor(id, dataNova) {
     { k: 'atividades', l: 'Resumo das atividades do dia', t: 'area', w: 'wf' }, { k: 'ocorrencias', l: 'Ocorrências (chuva, paralisação, quebra, falta de material, interferências, visitas)', t: 'area', w: 'wf' },
     { k: 'observacoes_fiscal', l: 'Observações da fiscalização', t: 'area', w: 'wf' }
   ];
-  el.innerHTML = `<div class="bar"><button id="voltar">Voltar à lista</button><h1 style="margin:0 8px">RDO ${dt(r.data)}</h1>${badge(r.status, L.status_rdo)}<span class="sp"></span><span class="muted">${r.criador ? 'Lançado por ' + h(r.criador.nome) : ''}${r.aprovador ? ' · aprovado por ' + h(r.aprovador.nome) + ' em ' + new Date(r.aprovado_em).toLocaleString('pt-BR') : ''}</span></div>
+  el.innerHTML = `<div class="bar"><button id="voltar">Voltar à lista</button>${id ? '<button id="rdoAnt" class="ic" disabled aria-label="RDO anterior" title="RDO anterior"><i class="ti ti-chevron-left" aria-hidden="true"></i></button>' : ''}<h1 style="margin:0 8px">RDO ${dt(r.data)}</h1>${id ? '<button id="rdoProx" class="ic" disabled aria-label="Próximo RDO" title="Próximo RDO"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>' : ''}${badge(r.status, L.status_rdo)}<span class="sp"></span><span class="muted">${r.criador ? 'Lançado por ' + h(r.criador.nome) : ''}${r.aprovador ? ' · aprovado por ' + h(r.aprovador.nome) + ' em ' + new Date(r.aprovado_em).toLocaleString('pt-BR') : ''}</span></div>
   <div class="card"><div class="form" id="cab">${C.map(c => campoHtml(c, r[c.k])).join('')}</div></div>
   <div class="card"><h3 style="margin-top:0">Serviços executados</h3><p class="muted">Ao aprovar o RDO, os serviços com item e na unidade do orçamento entram sozinhos na memória de cálculo (produção, % físico e medição). Quantidade calculada automaticamente (comprimento × largura) para itens em m². A produção oficial é a memória de cálculo: use o botão "Lançar serviços na memória de cálculo" ou lance direto em Produção mensal. CBUQ: lance em Produção CBUQ, com o ticket da balança.</p><div id="gS"></div></div>
   <div class="g2"><div class="card"><h3 style="margin-top:0">Efetivo</h3><div id="gE"></div><p class="muted" id="totE"></p></div>
@@ -122,10 +122,28 @@ async function rdoEditor(id, dataNova) {
     if (r.status === 'enviado') b('Devolver para correção', 'er', () => modal('Devolver RDO', '<label for="mot">Motivo</label><textarea id="mot"></textarea>', [{ t: 'Devolver', c: 'pri', f: async o => { const m = $('#mot', o).value.trim(); if (!m) throw new Error('Informe o motivo.'); await q(sb.from('rdo').update({ status: 'devolvido', ocorrencias: [r.ocorrencias, `[Devolvido em ${dt(hoje())}: ${m}]`].filter(Boolean).join('\n') }).eq('id', id)); rdoEditor(id); } }]));
     if (r.status === 'aprovado') b('Reabrir para edição', '', async () => { await q(sb.from('rdo').update({ status: 'rascunho' }).eq('id', id)); rdoEditor(id); });
   }
-  if (id) b('PDF do RDO', '', async () => { const P = pdfNovo(`Relatório Diário de Obra – ${dt(r.data)}`); rdoPdf(P, D); if (D.fotos.length) await fotosPdf(P, D.fotos); P.salvar(`RDO_${r.data}`); });
+  /* PDF: baixa o PDF anexado (padronizado, com fotos); sem PDF anexado, gera pelo sistema */
+  if (id) b('PDF do RDO', '', async () => {
+    if (r.anexo_caminho && /\.pdf$/i.test(r.anexo_caminho)) {
+      const u = await q(sb.storage.from('documentos').createSignedUrl(r.anexo_caminho, 600, { download: r.anexo_nome || `${S.obra.codigo}_RDO_${r.data}.pdf` }));
+      const a = document.createElement('a'); a.href = u.signedUrl; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); return;
+    }
+    if (r.anexo_caminho) toast('O documento anexado não é PDF. Gerando o PDF pelo sistema.');
+    const P = pdfNovo(`Relatório Diário de Obra – ${dt(r.data)}`); rdoPdf(P, D); if (D.fotos.length) await fotosPdf(P, D.fotos); P.salvar(`RDO_${r.data}`);
+  });
   if (id && pode('aprovar') && (r.status !== 'aprovado' || S.perfil === 'admin')) b('Excluir RDO', 'er', () => confirma(`Excluir o RDO de ${dt(r.data)} com todos os lançamentos?`, async () => { await q(sb.from('rdo').delete().eq('id', id)); toast('RDO excluído'); location.hash = '#rdo'; rotear(); }));
   $('#voltar').onclick = () => rotear();
+  if (id) navRdo(r);
   if (id) { anexoRdo(id, r, ro); await fotosRdo(id, D, ro, gS); }
+}
+/* setas: RDO anterior / próximo da mesma obra, pela data (teclas Alt+← e Alt+→) */
+async function navRdo(r) {
+  const lista = (await q(sb.from('rdo').select('id,data').eq('obra_id', r.obra_id).order('data'))).sort((a, b) => a.data < b.data ? -1 : a.data > b.data ? 1 : 0);
+  const i = lista.findIndex(x => x.id === r.id), ant = lista[i - 1], prox = lista[i + 1];
+  const ir = x => { document.onkeydown = null; window.scrollTo(0, 0); rdoEditor(x.id).catch(erro); };
+  const liga = (bt, x, t) => { if (!bt || !x) return; bt.disabled = false; bt.title = `${t} – ${dt(x.data)}`; bt.setAttribute('aria-label', bt.title); bt.onclick = () => ir(x); };
+  liga($('#rdoAnt'), ant, 'RDO anterior'); liga($('#rdoProx'), prox, 'Próximo RDO');
+  document.onkeydown = e => { if (!$('#rdoAnt')) { document.onkeydown = null; return; } if (!e.altKey) return; if (e.key === 'ArrowLeft' && ant) { e.preventDefault(); ir(ant); } if (e.key === 'ArrowRight' && prox) { e.preventDefault(); ir(prox); } };
 }
 async function fotosRdo(id, D, ro, gS) {
   const box = $('#lFotos'); if (!box) return;
