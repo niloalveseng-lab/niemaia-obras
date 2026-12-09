@@ -232,8 +232,12 @@ async function pgEquip(el) {
   const ab = [
     { t: 'Frota', f: c => crud(c, { table: 'equipamentos', title: 'Frota de equipamentos', doc: 'EQUIPAMENTOS', order: 'prefixo', write: 'equip',
       cols: [{ k: 'prefixo', l: 'Prefixo', req: true }, { k: 'descricao', l: 'Descrição', req: true, w: 'w2' }, { k: 'tipo', l: 'Tipo', list: ['Vibroacabadora', 'Rolo de pneus', 'Rolo liso', 'Rolo pé de carneiro', 'Motoniveladora', 'Escavadeira', 'Retroescavadeira', 'Pá carregadeira', 'Caminhão basculante', 'Caminhão espargidor', 'Caminhão pipa', 'Fresadora', 'Recicladora', 'Minicarregadeira', 'Veículo leve'] }, { k: 'marca_modelo', l: 'Marca / modelo' }, { k: 'placa', l: 'Placa' },
-        { k: 'propriedade', l: 'Propriedade', t: 'sel', o: L.propriedade, req: true, def: 'proprio' }, { k: 'locador', l: 'Locador' }, { k: 'horimetro_atual', l: 'Horímetro atual', t: 'num', d: 1 }, { k: 'proxima_manutencao_horimetro', l: 'Próx. manutenção (horímetro)', t: 'num', d: 1 },
+        { k: 'propriedade', l: 'Propriedade', t: 'sel', o: L.propriedade, req: true, def: 'proprio' }, { k: 'locador', l: 'Locador' }, { k: 'horimetro_atual', l: 'Horímetro atual', t: 'num', d: 1 }, { k: 'capacidade_tanque_l', l: 'Tanque (l)', t: 'num', d: 0, dica: 'Capacidade do tanque: alerta de abastecimento acima do possível' }, { k: 'proxima_manutencao_horimetro', l: 'Próx. manutenção (horímetro)', t: 'num', d: 1 },
         { k: 'status', l: 'Situação', t: 'sel', o: L.status_eq, badge: true, req: true, def: 'operando' }, { k: 'observacao', l: 'Observação', t: 'area', w: 'wf', formOnly: true }] }) },
+    ...(pode('planejar') ? [{ t: 'Contratos', f: c => contratosTab(c, 'equipamento') }] : []),
+    ...(pode('medir') ? [{ t: 'Medição', f: c => medicaoEquip(c) }] : []),
+    { t: 'Diesel', f: c => dieselPainel(c) },
+    { t: 'Entradas de diesel', f: c => dieselEntradas(c) },
     { t: 'Pátio 3D', f: c => patio3d(c) },
     { t: 'Consumo', f: c => consumoEquip(c) },
     { t: 'Alertas', f: c => alertasEquip(c) },
@@ -282,7 +286,7 @@ async function pgMaoObra(el) {
       cols: [{ k: 'nome', l: 'Nome', req: true, w: 'w2' }, { k: 'funcao', l: 'Função', req: true, list: FUNCOES }, { k: 'vinculo', l: 'Vínculo', t: 'sel', o: L.vinculo, req: true, def: 'proprio' }, { k: 'empresa', l: 'Empresa (terceiro)' },
         { k: 'admissao', l: 'Admissão', t: 'date' }, { k: 'aso_validade', l: 'Validade ASO', t: 'date' }, { k: 'epi_entregue', l: 'EPI entregue', t: 'bool' }, { k: 'epi_data', l: 'Data entrega EPI', t: 'date', formOnly: true },
         { k: 'sit', l: 'Pendências', listOnly: true, html: true, v: r => [r.aso_validade && r.aso_validade < hoje() ? '<span class="badge b-er">ASO vencido</span>' : '', !r.epi_entregue ? '<span class="badge b-er">Sem EPI</span>' : ''].join(' '), noExp: true },
-        { k: 'ativo', l: 'Ativo', t: 'bool', def: true }, { k: 'observacao', l: 'Observação', t: 'area', w: 'wf', formOnly: true }] }) },
+        { k: 'alimentacao', l: 'Se alimenta', t: 'bool', v: r => r.alimentacao ? 'Sim' : '' }, { k: 'ativo', l: 'Ativo', t: 'bool', def: true }, { k: 'observacao', l: 'Observação', t: 'area', w: 'wf', formOnly: true }] }) },
     { t: 'Histograma', f: async c => {
       c.innerHTML = '<div class="card"><div style="position:relative;height:280px"><canvas id="cH2"></canvas></div></div><div id="tbF"></div>';
       const [efet, hprev] = await Promise.all([q(sb.from('rdo_efetivo').select('quantidade,funcao,vinculo,rdo:rdo_id(data)').eq('obra_id', S.obra.id)), q(sb.from('histograma_previsto').select('*').eq('obra_id', S.obra.id))]);

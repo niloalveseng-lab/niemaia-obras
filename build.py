@@ -2,7 +2,7 @@
 """Gera index.html a partir de src/: template.html + app.css + módulos JS (ordem abaixo)."""
 import pathlib, subprocess, sys
 R = pathlib.Path(__file__).parent
-JS = ['core.js', 'pages1.js', 'pages2.js', 'pages3.js', 'pages4.js', 'pages5.js', 'pages6.js', 'pages7.js', 'pages8.js']
+JS = ['core.js', 'pages1.js', 'pages2.js', 'pages3.js', 'pages4.js', 'pages5.js', 'pages6.js', 'pages7.js', 'pages8.js', 'pages9.js']
 def main():
     t = (R / 'src/template.html').read_text(encoding='utf-8')
     for f in JS:  # checagem de sintaxe quando houver node

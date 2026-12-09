@@ -389,6 +389,7 @@ async function formCrud(cfg, row, depois, canW) {
     toast('Salvo', 'ok'); S.ref = {}; await depois();
   } });
   modal((row ? (canW ? 'Editar' : 'Ver') : 'Novo') + ' – ' + cfg.title, box, bt);
+  if (row && typeof rastro === 'function') rastro(box, cfg.table, row[pk]);   /* quem lançou/alterou, discreto (admin/gestor) */
 }
 /* dias (seg–sáb, até ontem) sem RDO nos últimos DIAS_RDO dias, a partir do início da obra ou do 1º RDO; regra única do painel e das pendências */
 /* tema claro/escuro: escolha salva no aparelho; sem escolha, segue o sistema */
@@ -599,6 +600,7 @@ const MODS = [
   { id: 'producaomes', t: 'Produção mensal', g: 'Campo', i: 'chart-bar', p: ['admin', 'gestor', 'auxiliar', 'apontador', 'fiscal'], f: () => pgProdMes },
   { id: 'producao', t: 'Produção CBUQ', g: 'Campo', i: 'road', p: ['admin', 'gestor', 'auxiliar', 'apontador', 'fiscal'], f: () => pgProducao },
   { id: 'equipamentos', t: 'Equipamentos', g: 'Campo', i: 'bulldozer', p: ['admin', 'gestor', 'auxiliar', 'apontador', 'almoxarife'], f: () => pgEquip },
+  { id: 'apoio', t: 'Alimentação e alojamento', g: 'Campo', i: 'tools-kitchen-2', p: ['admin', 'gestor', 'auxiliar', 'apontador', 'almoxarife'], f: () => pgApoio },
   { id: 'maodeobra', t: 'Mão de obra', g: 'Campo', i: 'users-group', p: ['admin', 'gestor', 'auxiliar', 'apontador'], f: () => pgMaoObra },
   { id: 'orcamento', t: 'Orçamento', g: 'Contrato', i: 'file-dollar', p: null, f: () => pgOrcamento },
   { id: 'planejamento', t: 'Planejamento', g: 'Contrato', i: 'calendar-stats', p: null, f: () => pgPlanejamento },
@@ -612,7 +614,7 @@ const MODS = [
 /* modo GERAL (todas as obras): escolhido no seletor de obras, rota #geral; não aparece entre os módulos da obra */
 const MOD_GERAL = { id: 'geral', t: 'Visão geral das obras', g: 'Todas as obras', i: 'building-community', p: null, f: () => pgGeral };
 const temGeral = () => S.obras.length > 1;
-const SUBT = { geral: 'Resultados, planejamento e valores de todas as obras lado a lado', painel: 'Avanço, contrato, produção e alertas da obra',obras: 'Ficha, pendências, documentos SEPLAN, aditivos e certidões', rdo: 'Registro diário: clima, efetivo, equipamentos, serviços, ocorrências e fotos', producaomes: 'Memória de cálculo diária e quadro de produção do mês por item', producao: 'Massa aplicada × tickets da usina e taxa de ligante', equipamentos: 'Frota, abastecimento, manutenções e horas', maodeobra: 'Efetivo, ASO, EPI e histograma', orcamento: 'Itens contratados, executado, medido e saldo', planejamento: 'EAP, cronograma e histograma previsto', medicao: 'Boletim, memória de cálculo e checklist da fiscalização', custos: 'Custo real, alimentação, alojamento e transporte, com comprovantes', pendinfo: 'O que falta no sistema e a quem pedir', suprimentos: 'Estoque, pedidos e entradas no canteiro', relatorios: 'Documentos no padrão NIEMAIA para a fiscalização e a diretoria', usuarios: 'Perfis, acesso por obra e registro de alterações' };
+const SUBT = { apoio: 'Refeições do dia por colaborador, fechamento do mês, contratos de alimentação e alojamentos', geral: 'Resultados, planejamento e valores de todas as obras lado a lado', painel: 'Avanço, contrato, produção e alertas da obra',obras: 'Ficha, pendências, documentos SEPLAN, aditivos e certidões', rdo: 'Registro diário: clima, efetivo, equipamentos, serviços, ocorrências e fotos', producaomes: 'Memória de cálculo diária e quadro de produção do mês por item', producao: 'Massa aplicada × tickets da usina e taxa de ligante', equipamentos: 'Frota, abastecimento, manutenções e horas', maodeobra: 'Efetivo, ASO, EPI e histograma', orcamento: 'Itens contratados, executado, medido e saldo', planejamento: 'EAP, cronograma e histograma previsto', medicao: 'Boletim, memória de cálculo e checklist da fiscalização', custos: 'Custo real, alimentação, alojamento e transporte, com comprovantes', pendinfo: 'O que falta no sistema e a quem pedir', suprimentos: 'Estoque, pedidos e entradas no canteiro', relatorios: 'Documentos no padrão NIEMAIA para a fiscalização e a diretoria', usuarios: 'Perfis, acesso por obra e registro de alterações' };
 
 async function iniciar() {
   const { data: { session } } = await sb.auth.getSession();
