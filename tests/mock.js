@@ -1,5 +1,5 @@
 let uid = 0; const nid = () => 'id' + (++uid);
-const OB = [{ id: 'o1', codigo: 'RUAS', nome: 'Pavimentação ruas', status: 'em_andamento', valor_contrato: 17951136.22, contratante: 'Prefeitura' }, { id: 'o2', codigo: 'POLO', nome: 'Polo Turístico de Sousa/PB', status: 'em_andamento', data_inicio: '2026-10-01', prazo_dias: 365, valor_contrato: 18618600.65 }, { id: 'o3', codigo: 'ALCA', nome: 'Alça Oeste', status: 'mobilizacao', valor_contrato: 5816118.25 }];
+const OB = [{ id: 'o1', codigo: 'RUAS', nome: 'Pavimentação ruas', status: 'em_andamento', valor_contrato: 17951136.22, contratante: 'Prefeitura' }, { id: 'o2', codigo: 'POLO', nome: 'Polo Turístico de Sousa/PB', status: 'em_andamento', data_inicio: '2026-10-01', prazo_dias: 365, valor_contrato: 18618600.65 }, { id: 'o3', codigo: 'ALCA', nome: 'Alça Oeste', status: 'mobilizacao', valor_contrato: 5816118.25 }, { id: 'o9', codigo: 'USINA', nome: 'Usina de asfalto UAQ-02 (centro de custo)', status: 'em_andamento' }];
 const DB = {
   perfis: [{ id: 'u1', nome: 'Nilo', email: 'n@x', admin: true, ativo: true }, { id: 'u2', nome: 'João Apontador', email: 'j@x', cargo: 'Apontador', admin: false, ativo: true }],
   obras: OB, usuarios_obras: [{ user_id: 'u2', obra_id: 'o1', perfil: 'apontador' }],

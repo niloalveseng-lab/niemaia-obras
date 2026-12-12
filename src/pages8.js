@@ -8,11 +8,12 @@ const brlMi = v => Math.abs(Number(v) || 0) >= 1e6 ? 'R$ ' + nf(v / 1e6, 2) + ' 
 const nnG = v => (v === null || v === undefined || v === '' ? null : Number(v));
 
 async function dadosGeral() {
-  const obras = S.obras;
+  const obras = obrasReais(), ccs = S.obras.filter(ehCC);
   const ini = (() => { const d = new Date(hoje() + 'T12:00:00'); d.setDate(1); d.setMonth(d.getMonth() - 5); return d.toISOString().slice(0, 10); })();   /* últimos 6 meses */
   const perfis = await Promise.all(obras.map(o => o.id === S.obra.id ? S.perfil : q(sb.rpc('perfil_obra', { p_obra: o.id })).catch(() => null)));
   const podeC = Object.fromEntries(obras.map((o, i) => [o.id, PODE.custos.includes(perfis[i])]));
   const idsC = obras.filter(o => podeC[o.id]).map(o => o.id);
+  let ccCustos = [];
   const [R, rdos, eap, meds, pend, mem, cbuq, itens, custos] = await Promise.all([
     q(sb.from('vw_obra_resumo').select('*')),
     q(sb.from('rdo').select('obra_id,data,status').order('data')),
@@ -22,9 +23,10 @@ async function dadosGeral() {
     q(sb.from('memoria_calculo').select('obra_id,orcamento_item_id,quantidade,data').gte('data', ini)),
     q(sb.from('producao_cbuq').select('obra_id,orcamento_item_id,data,area,massa_teorica').gte('data', ini)).catch(() => []),
     q(sb.from('orcamento_itens').select('id,obra_id,unidade,preco_unitario').eq('ativo', true)),
-    idsC.length ? q(sb.from('vw_custo_real').select('obra_id,data,valor').in('obra_id', idsC)).catch(() => []) : []
-  ]);
-  return { obras, perfis, podeC, ini, R: R || [], rdos, eap, meds, pend, mem, cbuq, itens, custos: (custos || []).filter(c => podeC[c.obra_id]) };
+    idsC.length ? q(sb.from('vw_custo_real').select('obra_id,data,valor').in('obra_id', idsC)).catch(() => []) : [],
+    ccs.length ? q(sb.from('vw_custo_real').select('obra_id,data,categoria,valor').in('obra_id', ccs.map(o => o.id))).catch(() => []) : []
+  ]).then(r => { ccCustos = r.pop() || []; return r; });
+  return { obras, ccs, ccCustos, perfis, podeC, ini, R: R || [], rdos, eap, meds, pend, mem, cbuq, itens, custos: (custos || []).filter(c => podeC[c.obra_id]) };
 }
 
 function indicadoresGeral(D) {
@@ -94,6 +96,7 @@ async function pgGeral(el) {
    ${cardG('gL1', 'Prazo × físico por obra', null, 270, 'Prazo = dias desde a OS ÷ prazo atualizado. Previsto pela EAP; realizado = executado ÷ planilha.')}
   </div>
   <div class="geral-obras">${O.map((x, i) => cardObraGeral(x, corO(i))).join('')}</div>
+  ${cardsCentroCusto(D)}
   <div class="geral-abas"></div>`;
   grafValores(O); grafProducao(O, meses, corO); grafPrazo(O);
   $$('.go-abrir', el).forEach(b => b.onclick = async () => { try { await trocarObra(b.dataset.id, true); location.hash = '#' + b.dataset.dst; } catch (e) { erro(e); } });
@@ -104,6 +107,20 @@ async function pgGeral(el) {
     { t: 'Produção e resultado', f: c => abaGeralProducao(c, O, T, meses, corO) },
     { t: 'Planejamento e prazo', f: c => abaGeralPlanejamento(c, O, corO) }
   ]);
+}
+
+/* centros de custo (USINA…): custo próprio, fora do resultado das obras */
+function cardsCentroCusto(D) {
+  if (!D.ccs || !D.ccs.length) return '';
+  const mes = hoje().slice(0, 7), ant = (() => { const d = new Date(mes + '-15T12:00:00'); d.setMonth(d.getMonth() - 1); return d.toISOString().slice(0, 7); })();
+  const CAT = { combustivel: 'Combustível', equipamento: 'Equipamentos', alimentacao: 'Alimentação' };
+  return `<h3 class="geral-cc-t">Centros de custo <small class="muted">separados das obras · não entram no resultado acima</small></h3><div class="geral-obras">${D.ccs.map(o => {
+    const cs = D.ccCustos.filter(c => c.obra_id === o.id), tot = f => soma(cs.filter(f), c => +c.valor || 0);
+    const cats = {}; cs.forEach(c => { const k = CAT[c.categoria] || 'Outros'; cats[k] = (cats[k] || 0) + (+c.valor || 0); });
+    return `<article class="card go-card" style="--c:var(--az)"><header class="go-h"><div><span class="go-cod">${h(o.codigo)}</span><span class="badge b-az">Centro de custo</span></div><h3 title="${h(o.nome)}">${h(o.nome)}</h3></header>
+     <dl class="go-num"><div><dt>Custo no mês</dt><dd>${brl(tot(c => (c.data || '').startsWith(mes)))}</dd></div><div><dt>Mês anterior</dt><dd>${brl(tot(c => (c.data || '').startsWith(ant)))}</dd></div><div><dt>Acumulado</dt><dd>${brl(tot(() => true))}</dd></div>
+     ${Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div><dt>${h(k)}</dt><dd>${brl(v)}</dd></div>`).join('')}</dl>
+     <div class="go-acoes"><button class="go-abrir pri" data-id="${o.id}" data-dst="equipamentos">Equipamentos</button><button class="go-abrir" data-id="${o.id}" data-dst="custos">Custos</button></div></article>`; }).join('')}</div>`;
 }
 
 function cardObraGeral(x, c) {

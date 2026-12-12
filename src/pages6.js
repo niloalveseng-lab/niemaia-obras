@@ -249,7 +249,7 @@ async function infoLista(c) {
   $('#ipBus').oninput = e => { busca = e.target.value; desenhar(); };
   $('#ipAb').onchange = e => { soAbertas = e.target.checked; desenhar(); };
   $('#ipX').onclick = () => exp('x'); $('#ipP').onclick = () => exp('p');
-  it = await levantarPendencias(S.obras); desenhar();
+  it = await levantarPendencias(obrasReais()); desenhar();
 }
 async function infoContatos(c) {
   const oo = Object.fromEntries(S.obras.map(o => [o.id, o.codigo]));

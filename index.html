@@ -548,6 +548,7 @@ details.card>summary h3{margin:0}
 .dz-f label{display:flex;flex-direction:column;font-size:12px;color:var(--sec);gap:2px}
 .dz-f select{max-width:220px}
 .dz-al{max-height:300px;overflow:auto}
+.geral-cc-t{margin:var(--s5) 0 var(--s3);font-size:16px}.geral-cc-t small{font-weight:400;font-size:12px;margin-left:var(--s2)}
 
 </style>
 </head>
@@ -1172,7 +1173,10 @@ const MODS = [
 ];
 /* modo GERAL (todas as obras): escolhido no seletor de obras, rota #geral; não aparece entre os módulos da obra */
 const MOD_GERAL = { id: 'geral', t: 'Visão geral das obras', g: 'Todas as obras', i: 'building-community', p: null, f: () => pgGeral };
-const temGeral = () => S.obras.length > 1;
+/* centro de custo (ex.: USINA): fica fora da visão GERAL e do resultado das obras */
+const ehCC = o => !!o && (o.codigo === 'USINA' || /^CC[-_ ]/i.test(o.codigo || ''));
+const obrasReais = () => S.obras.filter(o => !ehCC(o));
+const temGeral = () => obrasReais().length > 1;
 const SUBT = { apoio: 'Refeições do dia por colaborador, fechamento do mês, contratos de alimentação e alojamentos', geral: 'Resultados, planejamento e valores de todas as obras lado a lado', painel: 'Avanço, contrato, produção e alertas da obra',obras: 'Ficha, pendências, documentos SEPLAN, aditivos e certidões', rdo: 'Registro diário: clima, efetivo, equipamentos, serviços, ocorrências e fotos', producaomes: 'Memória de cálculo diária e quadro de produção do mês por item', producao: 'Massa aplicada × tickets da usina e taxa de ligante', equipamentos: 'Frota, abastecimento, manutenções e horas', maodeobra: 'Efetivo, ASO, EPI e histograma', orcamento: 'Itens contratados, executado, medido e saldo', planejamento: 'EAP, cronograma e histograma previsto', medicao: 'Boletim, memória de cálculo e checklist da fiscalização', custos: 'Custo real, alimentação, alojamento e transporte, com comprovantes', pendinfo: 'O que falta no sistema e a quem pedir', suprimentos: 'Estoque, pedidos e entradas no canteiro', relatorios: 'Documentos no padrão NIEMAIA para a fiscalização e a diretoria', usuarios: 'Perfis, acesso por obra e registro de alterações' };
 
 async function iniciar() {
@@ -1206,10 +1210,12 @@ function estrutura() {
   const grupos = [...new Set(mods.map(m => m.g))];
   const ini = (S.me.nome || S.me.email || '?').split(' ').filter(Boolean).map(p => p[0]).slice(0, 2).join('').toUpperCase();
   $('#app').innerHTML = `<div class="app"><aside class="side"><div class="side-canto" aria-hidden="true"><b></b></div><div class="marca"><img src="${LOGO_ESC}" alt="NIEMAIA Serviços e Equipamentos"><small>Gestão de obras</small></div>
-  <nav aria-label="Módulos">${grupos.map(g => `<div class="grp">${h(g)}</div>` + mods.filter(m => m.g === g).map(m => `<a href="#${m.id}" data-id="${m.id}" title="${h(m.t)}"><i class="ti ti-${m.i}" aria-hidden="true"></i><span>${h(m.t)}</span></a>`).join('')).join('')}${S.geral ? `<div class="grp">Abrir obra</div>${S.obras.map(o => `<a href="#painel" data-obra="${o.id}" title="${h(o.codigo)} – ${h(o.nome)}"><i class="ti ti-building" aria-hidden="true"></i><span>${h(o.codigo)} – ${h(o.nome)}</span></a>`).join('')}` : ''}</nav>
+  <nav aria-label="Módulos">${grupos.map(g => `<div class="grp">${h(g)}</div>` + mods.filter(m => m.g === g).map(m => `<a href="#${m.id}" data-id="${m.id}" title="${h(m.t)}"><i class="ti ti-${m.i}" aria-hidden="true"></i><span>${h(m.t)}</span></a>`).join('')).join('')}${S.geral ? (() => { const lk = (o, i) => `<a href="#painel" data-obra="${o.id}" title="${h(o.codigo)} – ${h(o.nome)}"><i class="ti ti-${i}" aria-hidden="true"></i><span>${h(o.codigo)} – ${h(o.nome)}</span></a>`, cc = S.obras.filter(ehCC);
+    return `<div class="grp">Abrir obra</div>${obrasReais().map(o => lk(o, 'building')).join('')}${cc.length ? `<div class="grp">Centros de custo</div>${cc.map(o => lk(o, 'building-factory-2')).join('')}` : ''}`; })() : ''}</nav>
   <div class="rod"><div class="rod-acoes"><button class="rTema"><i class="ti ti-contrast-2" aria-hidden="true"></i>Tema claro/escuro</button><button class="rSenha"><i class="ti ti-key" aria-hidden="true"></i>Alterar senha</button></div>NIEMAIA Construções · Sousa/PB</div></aside>
   <div class="main"><header class="top"><button class="menu-btn ic" aria-label="Recolher ou abrir o menu" title="Menu"><i class="ti ti-layout-sidebar" aria-hidden="true"></i></button>
-  <div class="obra"><span class="cod">${h(S.geral ? 'GERAL' : S.obra.codigo)}</span><select id="selObra" aria-label="Obra">${temGeral() ? `<option value="geral" ${S.geral ? 'selected' : ''}>GERAL – Todas as obras</option>` : ''}${S.obras.map(o => `<option value="${o.id}" ${!S.geral && o.id === S.obra.id ? 'selected' : ''}>${h(o.codigo)} – ${h(o.nome)}</option>`).join('')}</select>${S.geral ? '' : `<span class="st">${badge(S.obra.status, L.status_obra)}</span>`}</div>
+  <div class="obra"><span class="cod">${h(S.geral ? 'GERAL' : S.obra.codigo)}</span><select id="selObra" aria-label="Obra">${temGeral() ? `<option value="geral" ${S.geral ? 'selected' : ''}>GERAL – Todas as obras</option>` : ''}${(() => { const op = o => `<option value="${o.id}" ${!S.geral && o.id === S.obra.id ? 'selected' : ''}>${h(o.codigo)} – ${h(o.nome)}</option>`, cc = S.obras.filter(ehCC);
+    return cc.length ? `<optgroup label="Obras">${obrasReais().map(op).join('')}</optgroup><optgroup label="Centros de custo">${cc.map(op).join('')}</optgroup>` : S.obras.map(op).join(''); })()}</select>${S.geral ? '' : ehCC(S.obra) ? `<span class="st"><span class="badge b-az">Centro de custo</span></span>` : `<span class="st">${badge(S.obra.status, L.status_obra)}</span>`}</div>
   <span class="sp"></span><div class="user"><div class="av">${h(ini)}</div><div class="nm">${h(S.me.nome || S.me.email)}<small>${h(L.perfil[S.perfil] || '')}</small></div></div>
   <button id="btTema" class="ic"></button><button id="btSenha" class="ic" title="Alterar senha" aria-label="Alterar senha"><i class="ti ti-key" aria-hidden="true"></i></button><button id="btSair" title="Sair"><i class="ti ti-logout"></i>Sair</button></header>
   <div id="pend"></div><main class="cont" id="cont"></main></div><div class="scrim"></div>
@@ -3144,7 +3150,7 @@ async function infoLista(c) {
   $('#ipBus').oninput = e => { busca = e.target.value; desenhar(); };
   $('#ipAb').onchange = e => { soAbertas = e.target.checked; desenhar(); };
   $('#ipX').onclick = () => exp('x'); $('#ipP').onclick = () => exp('p');
-  it = await levantarPendencias(S.obras); desenhar();
+  it = await levantarPendencias(obrasReais()); desenhar();
 }
 async function infoContatos(c) {
   const oo = Object.fromEntries(S.obras.map(o => [o.id, o.codigo]));
@@ -3544,11 +3550,12 @@ const brlMi = v => Math.abs(Number(v) || 0) >= 1e6 ? 'R$ ' + nf(v / 1e6, 2) + ' 
 const nnG = v => (v === null || v === undefined || v === '' ? null : Number(v));
 
 async function dadosGeral() {
-  const obras = S.obras;
+  const obras = obrasReais(), ccs = S.obras.filter(ehCC);
   const ini = (() => { const d = new Date(hoje() + 'T12:00:00'); d.setDate(1); d.setMonth(d.getMonth() - 5); return d.toISOString().slice(0, 10); })();   /* últimos 6 meses */
   const perfis = await Promise.all(obras.map(o => o.id === S.obra.id ? S.perfil : q(sb.rpc('perfil_obra', { p_obra: o.id })).catch(() => null)));
   const podeC = Object.fromEntries(obras.map((o, i) => [o.id, PODE.custos.includes(perfis[i])]));
   const idsC = obras.filter(o => podeC[o.id]).map(o => o.id);
+  let ccCustos = [];
   const [R, rdos, eap, meds, pend, mem, cbuq, itens, custos] = await Promise.all([
     q(sb.from('vw_obra_resumo').select('*')),
     q(sb.from('rdo').select('obra_id,data,status').order('data')),
@@ -3558,9 +3565,10 @@ async function dadosGeral() {
     q(sb.from('memoria_calculo').select('obra_id,orcamento_item_id,quantidade,data').gte('data', ini)),
     q(sb.from('producao_cbuq').select('obra_id,orcamento_item_id,data,area,massa_teorica').gte('data', ini)).catch(() => []),
     q(sb.from('orcamento_itens').select('id,obra_id,unidade,preco_unitario').eq('ativo', true)),
-    idsC.length ? q(sb.from('vw_custo_real').select('obra_id,data,valor').in('obra_id', idsC)).catch(() => []) : []
-  ]);
-  return { obras, perfis, podeC, ini, R: R || [], rdos, eap, meds, pend, mem, cbuq, itens, custos: (custos || []).filter(c => podeC[c.obra_id]) };
+    idsC.length ? q(sb.from('vw_custo_real').select('obra_id,data,valor').in('obra_id', idsC)).catch(() => []) : [],
+    ccs.length ? q(sb.from('vw_custo_real').select('obra_id,data,categoria,valor').in('obra_id', ccs.map(o => o.id))).catch(() => []) : []
+  ]).then(r => { ccCustos = r.pop() || []; return r; });
+  return { obras, ccs, ccCustos, perfis, podeC, ini, R: R || [], rdos, eap, meds, pend, mem, cbuq, itens, custos: (custos || []).filter(c => podeC[c.obra_id]) };
 }
 
 function indicadoresGeral(D) {
@@ -3630,6 +3638,7 @@ async function pgGeral(el) {
    ${cardG('gL1', 'Prazo × físico por obra', null, 270, 'Prazo = dias desde a OS ÷ prazo atualizado. Previsto pela EAP; realizado = executado ÷ planilha.')}
   </div>
   <div class="geral-obras">${O.map((x, i) => cardObraGeral(x, corO(i))).join('')}</div>
+  ${cardsCentroCusto(D)}
   <div class="geral-abas"></div>`;
   grafValores(O); grafProducao(O, meses, corO); grafPrazo(O);
   $$('.go-abrir', el).forEach(b => b.onclick = async () => { try { await trocarObra(b.dataset.id, true); location.hash = '#' + b.dataset.dst; } catch (e) { erro(e); } });
@@ -3640,6 +3649,20 @@ async function pgGeral(el) {
     { t: 'Produção e resultado', f: c => abaGeralProducao(c, O, T, meses, corO) },
     { t: 'Planejamento e prazo', f: c => abaGeralPlanejamento(c, O, corO) }
   ]);
+}
+
+/* centros de custo (USINA…): custo próprio, fora do resultado das obras */
+function cardsCentroCusto(D) {
+  if (!D.ccs || !D.ccs.length) return '';
+  const mes = hoje().slice(0, 7), ant = (() => { const d = new Date(mes + '-15T12:00:00'); d.setMonth(d.getMonth() - 1); return d.toISOString().slice(0, 7); })();
+  const CAT = { combustivel: 'Combustível', equipamento: 'Equipamentos', alimentacao: 'Alimentação' };
+  return `<h3 class="geral-cc-t">Centros de custo <small class="muted">separados das obras · não entram no resultado acima</small></h3><div class="geral-obras">${D.ccs.map(o => {
+    const cs = D.ccCustos.filter(c => c.obra_id === o.id), tot = f => soma(cs.filter(f), c => +c.valor || 0);
+    const cats = {}; cs.forEach(c => { const k = CAT[c.categoria] || 'Outros'; cats[k] = (cats[k] || 0) + (+c.valor || 0); });
+    return `<article class="card go-card" style="--c:var(--az)"><header class="go-h"><div><span class="go-cod">${h(o.codigo)}</span><span class="badge b-az">Centro de custo</span></div><h3 title="${h(o.nome)}">${h(o.nome)}</h3></header>
+     <dl class="go-num"><div><dt>Custo no mês</dt><dd>${brl(tot(c => (c.data || '').startsWith(mes)))}</dd></div><div><dt>Mês anterior</dt><dd>${brl(tot(c => (c.data || '').startsWith(ant)))}</dd></div><div><dt>Acumulado</dt><dd>${brl(tot(() => true))}</dd></div>
+     ${Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div><dt>${h(k)}</dt><dd>${brl(v)}</dd></div>`).join('')}</dl>
+     <div class="go-acoes"><button class="go-abrir pri" data-id="${o.id}" data-dst="equipamentos">Equipamentos</button><button class="go-abrir" data-id="${o.id}" data-dst="custos">Custos</button></div></article>`; }).join('')}</div>`;
 }
 
 function cardObraGeral(x, c) {
