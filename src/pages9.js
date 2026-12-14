@@ -185,7 +185,7 @@ async function dieselPainel(c) {
    <label>Equipamento <select id="dzE"><option value="">Todos</option>${full.slice().sort((a, b) => a.prefixo < b.prefixo ? -1 : 1).map(e => `<option value="${e.id}">${h(e.prefixo)} – ${h(e.descricao)}</option>`).join('')}</select></label>
    <label>Tipo <select id="dzT"><option value="">Todos</option>${tipos.map(t => `<option>${h(t)}</option>`).join('')}</select></label>
    <label>Propriedade <select id="dzP"><option value="">Todas</option>${Object.entries(L.propriedade).map(([k, v]) => `<option value="${k}">${h(v)}</option>`).join('')}</select></label>
-   <button class="pri" id="dzB">Aplicar</button><span class="sp"></span><button id="dzX">Excel</button></div><div id="dzC"><div class="vazio">Carregando…</div></div>`;
+   <button class="pri" id="dzB">Aplicar</button><span class="sp"></span><button id="dzImp" title="Lê a planilha oficial «Controle de Abastecimentos» do posto e lança no site o que ainda não está nele"><i class="ti ti-file-import" aria-hidden="true"></i>Importar planilha do posto</button><button id="dzX">Excel</button></div><div id="dzC"><div class="vazio">Carregando…</div></div>`;
   let R = null;
   const go = async () => {
     const ini = $('#dzI').value, fim = $('#dzF').value, fe = $('#dzE').value, ft = $('#dzT').value, fp = $('#dzP').value;
@@ -280,6 +280,7 @@ async function dieselPainel(c) {
         options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: t => `${t.dataset.label}: ${nf(t.parsed.y, 0)}` } } }, scales: { x: { grid: { display: false } } } } }); }
   };
   $('#dzB').onclick = () => go().catch(erro);
+  $('#dzImp').onclick = () => importarPlanilhaPosto(() => $('#dzB').click());
   $('#dzX').onclick = () => { if (!R) return; xlsxExport('DIESEL', 'Controle de diesel', ['Data', 'Hora', 'Prefixo', 'Equipamento', 'Tipo', 'Propriedade', 'Litros', 'Horímetro', 'Odômetro', 'Valor (R$)', 'Responsável'],
     R.A.map(x => [dt(x.data), (x.hora || '').slice(0, 5), x.e.prefixo || '', x.e.descricao || '', x.e.tipo || '', L.propriedade[x.e.propriedade] || '', Number(x.litros), x.horimetro ?? '', x.odometro ?? '', x.v ?? '', x.responsavel || '']),
     { sub: [`Período: ${dt(R.ini)} a ${dt(R.fim)}`, ...R.al.map(a => 'Alerta: ' + a[1])], total: ['Total', '', '', '', '', '', R.litros, '', '', R.valor, ''] }); };
@@ -430,4 +431,108 @@ async function alojamentos(c) {
   const vig = cs.filter(k => k.status === 'vigente');
   $('#ajR').innerHTML = vig.length ? `<div class="kpis mini">${vig.map(k => { const n = fs.filter(f => f.ativo && f.alojamento_contrato_id === k.id).length; return `<div class="kpi"><span>${h(k.endereco_imovel || k.contratado)}</span><b>${n}${k.vagas ? ' / ' + k.vagas : ''} pessoa(s)</b><small>${k.valor_mensal ? brl(k.valor_mensal) + '/mês' : k.valor_unitario ? brl(k.valor_unitario) + ' por ' + (k.unidade || 'diária') : 'valor [a preencher]'}${k.fim ? ' · até ' + dt(k.fim) : ''}</small></div>`; }).join('')}</div>` : '';
   await contratosTab($('#ajC'), 'alojamento');
+}
+
+/* ===== Importação da planilha oficial do posto (Controle de Abastecimentos por Centro de Custo) =====
+   Planilha = fonte. O site só acrescenta o que falta (chave: vale + combustível + equipamento), então reimportar não duplica.
+   Centro de custo → obra/CC do site; placa do comboio no CC de uma obra → entrada de diesel do comboio; demais → abastecimento. */
+const COMB_POSTO = s => { s = semAcento(s); if (/arla/.test(s)) return 'arla32'; if (/s ?500/.test(s)) return 'diesel_s500'; if (/diesel|s ?10/.test(s)) return 'diesel_s10'; if (/gasol/.test(s)) return 'gasolina'; if (/oleo/.test(s)) return 'oleo_lubrificante'; return null; };
+const chavePlaca = s => semAcento(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
+function ccParaObra(cc) {
+  const s = semAcento(cc);
+  const por = cod => S.obras.find(o => o.codigo === cod);
+  if (/usina/.test(s)) return por('USINA');
+  if (/polo/.test(s)) return por('POLO');
+  if (/pavimenta.*sousa|ruas/.test(s)) return por('RUAS');
+  if (/alca/.test(s)) return por('ALCA');
+  return null;
+}
+function lerPlanilhaPosto(wb) {
+  const nome = wb.SheetNames.find(n => semAcento(n).startsWith('lancamento')) || wb.SheetNames[0];
+  const aoa = XLSX.utils.sheet_to_json(wb.Sheets[nome], { header: 1, raw: true, defval: null });
+  const ih = aoa.findIndex(r => r && r.some(c => semAcento(c) === 'centro de custo') && r.some(c => semAcento(c).startsWith('litros')));
+  if (ih < 0) throw new Error('Não achei o cabeçalho (Data, Nº Cupom, Placa, Litros, Centro de Custo) na aba Lançamentos.');
+  const H = aoa[ih].map(semAcento), col = re => H.findIndex(x => re.test(x));
+  const C = { data: col(/^data/), vale: col(/cupom|requisi/), placa: col(/placa|prefixo/), veic: col(/veiculo|equipamento/), mot: col(/motorista|operador/), comb: col(/combust/), hor: col(/hodometro|horimetro/), lit: col(/^litros/), val: col(/valor total/), cc: col(/centro de custo/), obs: col(/observa/) };
+  return aoa.slice(ih + 1).filter(r => r && r[C.data] != null && num(r[C.lit])).map(r => ({
+    data: normData(r[C.data]), vale: String(r[C.vale] ?? '').trim(), placa: String(r[C.placa] ?? '').trim(), veic: String(r[C.veic] ?? '').trim(), mot: r[C.mot] ? String(r[C.mot]).trim() : null,
+    comb: COMB_POSTO(r[C.comb]), combTxt: r[C.comb], hor: num(r[C.hor]), litros: +r[C.lit], valor: num(r[C.val]), cc: String(r[C.cc] ?? '').trim(), obs: r[C.obs] ? String(r[C.obs]).trim() : null }));
+}
+async function importarPlanilhaPosto(depois) {
+  const box = document.createElement('div');
+  box.innerHTML = `<p class="muted">Use a planilha oficial <b>Controle de Abastecimentos – [mês]</b> do posto. O site lança só o que ainda não tem: <b>reimportar a mesma planilha não duplica</b>. Centros de custo fora das obras do site são ignorados e listados.</p>
+   <input type="file" accept=".xlsx,.xls" id="ipF"><div id="ipR" style="margin-top:var(--s3)"></div>`;
+  let plano = null;
+  $('#ipF', box).onchange = async e => {
+    const f = e.target.files[0]; if (!f) return; $('#ipR', box).innerHTML = '<div class="vazio">Lendo…</div>';
+    try { await libs('xlsx'); plano = await planoPosto(lerPlanilhaPosto(XLSX.read(await f.arrayBuffer()))); $('#ipR', box).innerHTML = resumoPlano(plano); }
+    catch (er) { plano = null; $('#ipR', box).innerHTML = `<div class="vazio">${h(er.message || er)}</div>`; }
+  };
+  modal('Importar planilha do posto', box, [{ t: 'Cancelar' }, '|', { t: 'Lançar no site', c: 'pri', f: async () => {
+    if (!plano) { toast('Escolha a planilha primeiro.', 'erro'); return false; }
+    const n = await executarPlano(plano, box); toast(`Planilha importada: ${n.ab} abastecimento(s), ${n.ent} entrada(s) do comboio${n.eq ? `, ${n.eq} equipamento(s) cadastrado(s)` : ''}${n.up ? `, ${n.up} nº de vale atualizado(s)` : ''}`, 'ok'); depois && depois();
+  } }]);
+}
+async function planoPosto(L) {
+  const ids = S.obras.map(o => o.id);
+  const [eqs, abs, ents] = await Promise.all([
+    q(sb.from('equipamentos').select('id,obra_id,prefixo,placa,descricao,tipo').in('obra_id', ids)),
+    q(sb.from('abastecimentos').select('id,obra_id,data,litros,combustivel,documento').in('obra_id', ids).like('documento', 'Vale %')),
+    q(sb.from('diesel_entradas').select('id,obra_id,data,litros,nota_fiscal').in('obra_id', ids).like('nota_fiscal', 'Vale %')).catch(() => [])
+  ]);
+  const porPlaca = {}; eqs.forEach(e => { [e.placa, e.prefixo, (e.prefixo || '').replace(/^CB-/, '')].forEach(k => { const c = chavePlaca(k); if (c && !porPlaca[c]) porPlaca[c] = e; }); });
+  const ehComboio = e => e && /comboio|melosa/.test(semAcento((e.tipo || '') + ' ' + (e.descricao || '') + ' ' + e.prefixo));
+  /* chave = obra + vale + produto; conta quantas linhas já existem para não duplicar nem perder linhas repetidas do mesmo vale */
+  const jaAb = {}; abs.forEach(a => { const k = `${a.obra_id}|${a.documento}|${a.combustivel}`; jaAb[k] = (jaAb[k] || 0) + 1; }); const jaEnt = new Set(ents.map(x => x.nota_fiscal));
+  /* linha sem nº de vale entra como «Vale s/nº»; quando a planilha trouxer o número, o site troca o documento em vez de lançar de novo */
+  const semVale = v => !/\d/.test(v || ''), achaSN = (lista, r, ob, campo, extra) => lista.find(x => !x._usado && x.obra_id === ob.id && x.data === r.data && Math.abs(+x.litros - r.litros) < 0.6 && /^Vale s\/n/.test(x[campo]) && (!extra || extra(x)));
+  const P = { eqs, novosEq: {}, ab: [], ent: [], upAb: [], upEnt: [], ja: 0, fora: {}, semComb: [] };
+  for (const r of L) {
+    const ob = ccParaObra(r.cc); if (!ob) { P.fora[r.cc || '(sem centro de custo)'] = (P.fora[r.cc || '(sem centro de custo)'] || 0) + r.litros; continue; }
+    if (!r.comb) { P.semComb.push(r); continue; }
+    const sv = semVale(r.vale), doc = sv ? `Vale s/nº ${r.data.slice(8, 10)}/${r.data.slice(5, 7)} ${chavePlaca(r.placa) || 'TAMBOR'} ${nf(r.litros, 1)} l` : 'Vale ' + r.vale, preco = r.valor != null ? Math.round(r.valor / r.litros * 1000) / 1000 : null;
+    let e = porPlaca[chavePlaca(r.placa)];
+    if (ehComboio(e) && ob.codigo !== 'USINA') {
+      if (jaEnt.has(doc)) { P.ja++; continue; }
+      const sn = !sv && achaSN(ents, r, ob, 'nota_fiscal'); if (sn) { sn._usado = true; P.upEnt.push({ id: sn.id, nota_fiscal: doc, preco_litro: preco }); jaEnt.add(doc); continue; }
+      P.ent.push({ obra_id: ob.id, data: r.data, fornecedor: 'Posto Frei Damião 3', nota_fiscal: doc, litros: r.litros, preco_litro: preco, destino_equipamento_id: e.id, observacao: 'Importado da planilha oficial do posto' + (r.obs ? ' · ' + r.obs : '') });
+      jaEnt.add(doc); continue;
+    }
+    const tambor = !r.placa || /^tambor/i.test(r.placa) || (ehComboio(e) && ob.codigo === 'USINA');   /* carga do comboio no CC Usina = tambores da usina */
+    const k = tambor ? 'TAMBOR-' + ob.codigo : (e ? null : chavePlaca(r.placa));
+    if (tambor) e = eqs.find(x => x.prefixo === k) || null;
+    if (!e) { P.novosEq[k] = P.novosEq[k] || { obra_id: ob.id, prefixo: k, descricao: tambor ? `Tambores de combustível – ${ob.codigo} (abastecimento no posto)` : (r.veic || k), tipo: tambor ? 'Tanque/tambor' : 'Veículo', placa: tambor ? null : r.placa, propriedade: 'proprio', status: 'operando', observacao: 'Cadastrado pela importação da planilha do posto – conferir tipo e propriedade' }; }
+    const eid = e ? e.id : null, chave = `${ob.id}|${doc}|${r.comb}`;
+    if (jaAb[chave] > 0) { jaAb[chave]--; P.ja++; continue; }
+    const sn = !sv && achaSN(abs, r, ob, 'documento', x => x.combustivel === r.comb); if (sn) { sn._usado = true; P.upAb.push({ id: sn.id, documento: doc, preco_litro: preco }); continue; }
+    P.ab.push({ _novo: e ? null : k, obra_id: ob.id, data: r.data, equipamento_id: eid, combustivel: r.comb, litros: Math.round(r.litros * 10) / 10, preco_litro: preco, origem: 'Posto Frei Damião 3', documento: doc, responsavel: r.mot,
+      horimetro: null, observacao: [tambor && r.veic ? 'Uso: ' + r.veic : null, ehComboio(porPlaca[chavePlaca(r.placa)]) ? 'Carga levada pelo comboio ' + r.placa : null, r.hor ? 'Hodôm./horím. ' + r.hor : null, r.obs, 'Importado da planilha oficial do posto'].filter(Boolean).join(' · '), _cod: ob.codigo, _valor: r.valor });
+  }
+  return P;
+}
+function resumoPlano(P) {
+  const por = {}; P.ab.forEach(a => { const o = por[a._cod] = por[a._cod] || { n: 0, l: 0, v: 0 }; o.n++; o.l += a.litros; o.v += a._valor || 0; });
+  const ent = soma(P.ent, x => x.litros), nEq = Object.keys(P.novosEq).length;
+  return `<table class="tab"><thead><tr><th>O que vai entrar</th><th class="num">Linhas</th><th class="num">Litros</th><th class="num">R$</th></tr></thead><tbody>
+   ${Object.entries(por).map(([k, o]) => `<tr><td>Abastecimentos – ${h(k)}</td><td class="num">${o.n}</td><td class="num">${nf(o.l, 1)}</td><td class="num">${nf(o.v)}</td></tr>`).join('')}
+   ${P.ent.length ? `<tr><td>Entradas no comboio</td><td class="num">${P.ent.length}</td><td class="num">${nf(ent, 1)}</td><td class="num">–</td></tr>` : ''}
+   <tr><td class="muted">Já estavam no site (ignorados)</td><td class="num">${P.ja}</td><td></td><td></td></tr></tbody></table>
+   ${P.upAb.length + P.upEnt.length ? `<p class="muted">${P.upAb.length + P.upEnt.length} lançamento(s) que estavam sem nº de vale recebem o número agora (sem lançar de novo).</p>` : ''}
+   ${nEq ? `<h4 style="margin:var(--s3) 0 var(--s1)">Placas/prefixos que o site ainda não conhece</h4><p class="muted">Ligue a um equipamento já cadastrado ou deixe «Cadastrar novo».</p>
+    <table class="tab"><tbody>${Object.values(P.novosEq).map(n => `<tr><td><b>${h(n.prefixo)}</b> <small class="muted">${h(n.descricao)}</small></td><td><select class="ipLig" data-k="${h(n.prefixo)}"><option value="">Cadastrar novo</option>${P.eqs.filter(e => !/^TAMBOR/.test(e.prefixo)).sort((a, b) => (a.obra_id === n.obra_id ? 0 : 1) - (b.obra_id === n.obra_id ? 0 : 1) || (a.prefixo < b.prefixo ? -1 : 1)).map(e => `<option value="${e.id}">${h(e.prefixo)} – ${h(e.descricao || '')}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>` : ''}
+   ${Object.keys(P.fora).length ? `<p class="muted">Centros de custo fora das obras do site (não lançados): ${Object.entries(P.fora).map(([k, l]) => `${h(k)} (${nf(l, 1)} l)`).join('; ')}.</p>` : ''}
+   ${P.semComb.length ? `<p class="muted">${P.semComb.length} linha(s) com produto não reconhecido (não lançadas).</p>` : ''}
+   ${!P.ab.length && !P.ent.length && !P.upAb.length && !P.upEnt.length ? '<div class="vazio">Nada novo: tudo desta planilha já está no site.</div>' : ''}`;
+}
+async function executarPlano(P, box) {
+  const lig = {}; box && $$('.ipLig', box).forEach(x => { if (x.value) lig[x.dataset.k] = x.value; });
+  const novos = Object.values(P.novosEq).filter(n => !lig[n.prefixo]), mapa = { ...lig };
+  if (novos.length) (await q(sb.from('equipamentos').insert(novos).select('id,prefixo'))).forEach(e => mapa[e.prefixo] = e.id);
+  const ab = P.ab.map(({ _novo, _cod, _valor, ...a }) => ({ ...a, equipamento_id: a.equipamento_id || mapa[_novo] }));
+  for (let i = 0; i < ab.length; i += 200) await q(sb.from('abastecimentos').insert(ab.slice(i, i + 200)));
+  if (P.ent.length) await q(sb.from('diesel_entradas').insert(P.ent));
+  for (const u of P.upAb) { const { id, ...v } = u; await q(sb.from('abastecimentos').update(v).eq('id', id)); }
+  for (const u of P.upEnt) { const { id, ...v } = u; await q(sb.from('diesel_entradas').update(v).eq('id', id)); }
+  S.ref = {};
+  return { ab: ab.length, ent: P.ent.length, eq: novos.length, up: P.upAb.length + P.upEnt.length };
 }
