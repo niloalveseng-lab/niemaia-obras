@@ -1,0 +1,5 @@
+-- 23 – 15/12/2026 (Nilo): RUAS em andamento; valor do contrato = soma do orçamento (R$ 17.951.372,15);
+-- imprimação 08/12 = área do CBUQ da Av. Juvêncio Vieira (459,6 t ÷ 0,12 = 3.830 m²);
+-- entradas de diesel do comboio CCB-003 em dez: 02 1.500 / 03 1.500 / 04 2.000 / 05 2.000 / 07 2.000 (autorização) / 08 3.000 / 14 3.000 (autorização).
+-- Documento das entradas sem nº de vale padronizado como "Vale s/nº DD/MM PGC8J74 L l" (o importador da planilha do posto troca pelo nº quando vier o relatório).
+-- Executado via execute_sql (ver histórico do thread); este arquivo é o registro.
