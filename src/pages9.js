@@ -143,8 +143,9 @@ async function medicaoEquip(c) {
       ap.filter(x => x.equipamento_id === id).forEach(x => { const d = x.rdo.data, p = porDia[d] = porDia[d] || { h: 0, pa: 0, v: 0, cap: 0, l: 0, ob: [] };
         p.h += (Number(x.horas_produtivas) || 0) + (Number(x.horas_improdutivas) || 0); p.pa += Number(x.horas_paradas) || 0; p.v += Number(x.viagens) || 0; p.cap = Number(x.cap_viagem) || p.cap; p.l += Number(x.diesel_litros) || 0; if (x.motivo_parada) p.ob.push(x.motivo_parada); });
       /* parado só quando o RDO diz que não rodou; "parou de manhã, operou à tarde" conta como trabalhado */
-      Object.values(porDia).forEach(p => { const t = p.ob.join(' · ').replace(/(hod[ôo]metro|hor[íi]metro|veloc[íi]metro)\s+(quebrad|com defeit)\w*/gi, ''); p.sit = (p.h > 0 || p.v > 0 || operou(t)) ? 'trab' : (p.pa > 0 || ehParado(t)) ? 'par' : 'trab';
-        p.peso = p.sit === 'par' ? (/pela manh[ãa]|pela tarde|[àa] tarde|meio per[íi]odo|meio dia|meia di[áa]ria/i.test(t) ? 0.5 : 1) : 0; });
+      Object.values(porDia).forEach(p => { const t = p.ob.join(' · ').replace(/(hod[ôo]metro|hor[íi]metro|veloc[íi]metro)\s+(quebrad|com defeit)\w*/gi, ''); p.sit = (p.h > 0 || p.v > 0) ? 'trab' : (p.pa > 0 || ehParado(t)) ? 'par' : 'trab';
+        /* parou parte do dia (manhã/tarde) ou parou e depois operou = ½ dia descontado */
+        p.peso = p.sit === 'par' ? (operou(t) || /pela manh[ãa]|pela tarde|[àa] tarde|meio per[íi]odo|meio dia|meia di[áa]ria/i.test(t) ? 0.5 : 1) : 0; });
       /* janela do equipamento no período: início/fim do contrato e nunca depois de hoje */
       const dIni = [ini, k.inicio].filter(Boolean).sort().pop(), dFim = [fim, k.fim, hoje()].filter(Boolean).sort()[0];
       const base = nDias(dIni, dFim);
@@ -164,7 +165,8 @@ async function medicaoEquip(c) {
       else if (k.modalidade === 'producao') qtd = viagens;
       else qtd = qtdTempo(Object.assign({}, r, { par: nPar })) ?? 0;
       r.rdo.qtd = qtd;
-      r.qtd = s ? Number(s.quantidade) : qtd;
+      /* por tempo (mês/dia): quantidade sempre recalculada = dias pagos ÷ dias do período; demais usam o valor salvo */
+      r.qtd = s && (k.modalidade !== 'mes' && k.modalidade !== 'dia' && k.modalidade !== 'diaria') ? Number(s.quantidade) : (qtdTempo(r) ?? qtd);
       r.desc = s ? Number(s.desconto_diesel) : (k.combustivel_por === 'contratado' || k.modalidade === 'producao' ? Math.round(vDiesel * 100) / 100 : 0);
       r.avisos = [];
       if (k._sem && !s) r.avisos.push(e.propriedade === 'proprio' ? 'Próprio sem medição: informe o valor de mercado − 20%' : 'Sem contrato cadastrado');
