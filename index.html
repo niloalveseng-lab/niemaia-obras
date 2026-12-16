@@ -3922,25 +3922,26 @@ async function medicaoEquip(c) {
       ap.filter(x => x.equipamento_id === id).forEach(x => { const d = x.rdo.data, p = porDia[d] = porDia[d] || { h: 0, pa: 0, v: 0, cap: 0, l: 0, ob: [] };
         p.h += (Number(x.horas_produtivas) || 0) + (Number(x.horas_improdutivas) || 0); p.pa += Number(x.horas_paradas) || 0; p.v += Number(x.viagens) || 0; p.cap = Number(x.cap_viagem) || p.cap; p.l += Number(x.diesel_litros) || 0; if (x.motivo_parada) p.ob.push(x.motivo_parada); });
       /* parado só quando o RDO diz que não rodou; "parou de manhã, operou à tarde" conta como trabalhado */
-      Object.values(porDia).forEach(p => { const t = p.ob.join(' · '); p.sit = (p.h > 0 || p.v > 0 || operou(t)) ? 'trab' : (p.pa > 0 || ehParado(t)) ? 'par' : 'trab'; });
+      Object.values(porDia).forEach(p => { const t = p.ob.join(' · ').replace(/(hod[ôo]metro|hor[íi]metro|veloc[íi]metro)\s+(quebrad|com defeit)\w*/gi, ''); p.sit = (p.h > 0 || p.v > 0 || operou(t)) ? 'trab' : (p.pa > 0 || ehParado(t)) ? 'par' : 'trab';
+        p.peso = p.sit === 'par' ? (/pela manh[ãa]|pela tarde|[àa] tarde|meio per[íi]odo|meio dia|meia di[áa]ria/i.test(t) ? 0.5 : 1) : 0; });
       /* janela do equipamento no período: início/fim do contrato e nunca depois de hoje */
       const dIni = [ini, k.inicio].filter(Boolean).sort().pop(), dFim = [fim, k.fim, hoje()].filter(Boolean).sort()[0];
       const base = nDias(dIni, dFim);
-      const diasPar = Object.keys(porDia).filter(d => d >= dIni && d <= dFim && porDia[d].sit === 'par').sort();
+      const diasPar = Object.keys(porDia).filter(d => d >= dIni && d <= dFim && porDia[d].sit === 'par').sort(), nPar = soma(diasPar, d => porDia[d].peso);
       const ds = Object.values(porDia), comViagem = ds.filter(x => x.v > 0).length;
       const horas = soma(ds, x => x.h), viagens = soma(ds, x => x.v), volume = soma(ds, x => x.v * x.cap);
       const di = ab.filter(x => x.equipamento_id === id), litros = soma(di, x => x.litros), vDiesel = soma(di, vAb);
       const s = salvas.find(x => x.equipamento_id === id);
       const r = { k, e, s, porDia, horas, viagens, volume, litros, vDiesel, diasPer, dIni, dFim, base, diasPar,
-        rdo: { par: diasPar.length, trab: porTempo({ k }) ? base - diasPar.length : comViagem },
-        par: s ? Number(s.dias_parado) || 0 : diasPar.length,
+        rdo: { par: nPar, trab: porTempo({ k }) ? base - nPar : comViagem },
+        par: s ? Number(s.dias_parado) || 0 : nPar,
         vu: s ? Number(s.valor_unitario) : (k.modalidade === 'mes' ? Number(k.valor_mensal) || Number(k.valor_unitario) || 0 : Number(k.valor_unitario) || 0),
         un: k.modalidade === 'mes' ? 'mês' : k.unidade || ({ hora: 'h', dia: 'dia', diaria: 'dia', producao: 'viagem' }[k.modalidade] || ''),
         outros: s ? Number(s.outros_descontos) || 0 : 0, obs: s ? s.observacao || '' : '', status: s ? s.status : null };
       let qtd = 0;
       if (k.modalidade === 'hora') qtd = Math.max(horas, Number(k.franquia) || 0);
       else if (k.modalidade === 'producao') qtd = viagens;
-      else qtd = qtdTempo(Object.assign({}, r, { par: diasPar.length })) ?? 0;
+      else qtd = qtdTempo(Object.assign({}, r, { par: nPar })) ?? 0;
       r.rdo.qtd = qtd;
       r.qtd = s ? Number(s.quantidade) : qtd;
       r.desc = s ? Number(s.desconto_diesel) : (k.combustivel_por === 'contratado' || k.modalidade === 'producao' ? Math.round(vDiesel * 100) / 100 : 0);
@@ -3950,7 +3951,7 @@ async function medicaoEquip(c) {
       if (k.modalidade === 'global') r.avisos.push('Informe a quantidade');
       if (s && k.modalidade === 'producao' && Math.abs(r.qtd - viagens) > 0.01) r.avisos.push(`RDO aponta ${nf(viagens, 0)} viagens (salvo ${nf(r.qtd, 0)})`);
       if (s && porTempo(r)) { const sp = (Number(s.dias_trabalhados) || 0) + (Number(s.dias_disposicao) || 0); if (Math.abs(sp - pagos(r)) > 0.01) r.avisos.push(`Salva com ${nf(sp, 1)} dia(s); a conta hoje dá ${nf(pagos(r), 1)} (clique em Salvar para atualizar)`); }
-      if (porTempo(r) && diasPar.length > r.par) r.avisos.push(`RDO aponta ${diasPar.length} dia(s) parado(s); descontados ${nf(r.par, 1)}`);
+      if (porTempo(r) && nPar > r.par) r.avisos.push(`RDO aponta ${nf(nPar, 1)} dia(s) parado(s); descontados ${nf(r.par, 1)}`);
       if (dFim < fim && dFim === hoje()) r.parcial = true;
       return r;
     }).sort((a, b) => (a.k.modalidade === 'producao') - (b.k.modalidade === 'producao') || (a.e.prefixo < b.e.prefixo ? -1 : 1));
@@ -3965,7 +3966,7 @@ async function medicaoEquip(c) {
     <div class="tw"><table class="grid me-t"><thead><tr><th>Equipamento</th><th>Contratado</th><th class="n" title="Dias corridos do período (respeitando início/fim do contrato e até hoje)">Dias no período</th><th class="n" title="Dias parados descontados: vêm do RDO (quebra, manutenção, não rodou) e podem ser alterados aqui">Parados (desc.)</th><th class="n" title="Dias no período − parados. Caçambas: dias com viagem">Dias pagos</th><th class="n">Horas</th><th class="n">Viagens</th><th class="n">Diesel (l)</th><th class="n">Quantidade</th><th class="n">Preço (R$)</th><th class="n">Bruto (R$)</th><th class="n">Desc. diesel</th><th class="n">Outros desc.</th><th class="n">Líquido (R$)</th><th>Situação</th><th></th></tr></thead>
     <tbody>${L2.map((r, i) => `<tr data-i="${i}"><td><b>${h(r.e.prefixo)}</b> ${h(r.e.descricao)}<br><small class="muted">${h(L.modalidade[r.k.modalidade] || 'Sem contrato')}${r.avisos.length ? ' · <span class="neg">' + r.avisos.map(h).join(' · ') + '</span>' : ''}</small></td><td>${h(r.k.contratado)}</td>
       <td class="n">${porTempo(r) ? r.base : ''}</td>
-      <td class="n">${porTempo(r) ? `<input class="me-p ${r.rdo.par > r.par ? 'neg' : ''}" type="number" step="0.5" min="0" value="${r.par}" style="width:4.5em" aria-label="Dias parados ${h(r.e.prefixo)}"><br><input class="me-ob" type="text" value="${h(r.obs)}" placeholder="motivo" style="width:9em" aria-label="Motivo ${h(r.e.prefixo)}">${r.diasPar.length ? `<br><small class="muted">RDO: ${r.diasPar.map(d => d.slice(8, 10)).join(', ')}</small>` : ''}` : ''}</td>
+      <td class="n">${porTempo(r) ? `<input class="me-p ${r.rdo.par > r.par ? 'neg' : ''}" type="number" step="0.5" min="0" value="${r.par}" style="width:4.5em" aria-label="Dias parados ${h(r.e.prefixo)}"><br><input class="me-ob" type="text" value="${h(r.obs)}" placeholder="motivo" style="width:9em" aria-label="Motivo ${h(r.e.prefixo)}">${r.diasPar.length ? `<br><small class="muted">RDO: ${r.diasPar.map(d => d.slice(8, 10) + (r.porDia[d].peso < 1 ? ' (½)' : '')).join(', ')}</small>` : ''}` : ''}</td>
       <td class="n me-dp">${nf(pagos(r), pagos(r) % 1 ? 1 : 0)}</td><td class="n">${r.horas ? nf(r.horas, 1) : ''}</td><td class="n ${r.k.modalidade === 'producao' && Math.abs(r.qtd - r.viagens) > 0.01 ? 'neg' : ''}">${r.viagens ? nf(r.viagens, 0) : ''}</td><td class="n">${nf(r.litros, 0)}</td>
       <td class="n"><input class="me-q" type="number" step="any" value="${r.qtd}" aria-label="Quantidade ${h(r.e.prefixo)}"> <small>${h(r.un)}</small></td><td class="n"><input class="me-v" type="number" step="any" value="${r.vu}" aria-label="Preço ${h(r.e.prefixo)}"></td><td class="n me-b">${nf(total(r))}</td>
       <td class="n"><input class="me-d" type="number" step="any" value="${r.desc}" aria-label="Desconto diesel ${h(r.e.prefixo)}"></td><td class="n"><input class="me-o" type="number" step="any" value="${r.outros}" aria-label="Outros descontos ${h(r.e.prefixo)}"></td><td class="n me-l"><b>${nf(liq(r))}</b></td>
@@ -4005,14 +4006,14 @@ async function medicaoEquip(c) {
       if (t) { datas = []; for (let d = r.dIni; d <= r.dFim; d = addDias(d, 1)) datas.push(d); }
       else datas = [...new Set([...Object.keys(r.porDia), ...AB.filter(x => x.equipamento_id === r.e.id).map(x => x.data)])].sort();
       const body = datas.map(d => { const p = r.porDia[d] || { h: 0, v: 0, cap: 0, sit: null, ob: [] }, di = dDiesel(d), l = soma(di, x => x.litros);
-        const sit = p.sit ? SIT[p.sit] : t ? 'Trabalhou / à disposição' : 'Só abastecimento';
+        const sit = p.sit ? (p.sit === 'par' && p.peso < 1 ? 'Parado meio período (½ dia)' : SIT[p.sit]) : t ? 'Trabalhou / à disposição' : 'Só abastecimento';
         const lin = [dt(d), diasSem[new Date(d + 'T12:00:00').getDay()], sit];
         if (ehCac) lin.push(p.v ? nf(p.v, 0) : '', p.v && p.cap ? nf(p.v * p.cap, 0) : ''); else lin.push(p.h ? nf(p.h, 1) : '');
         lin.push(l ? nf(l, 0) : '', (p.ob || []).filter(x => !/^Transporte \(viagens/.test(x)).join(' · ').slice(0, 70)); return lin; });
       const head = ['Data', 'Dia', 'Situação', ...(ehCac ? ['Viagens', 'Volume (m³)'] : ['Horas']), 'Diesel (l)', 'Observação'];
-      const foot = ['Total', '', t ? `${r.base} dia(s), ${r.rdo.par} parado(s) no RDO` : `${r.rdo.trab} dia(s) com viagem`, ...(ehCac ? [nf(r.viagens, 0), nf(r.volume, 0)] : [nf(r.horas, 1)]), nf(r.litros, 0), ''];
+      const foot = ['Total', '', t ? `${r.base} dia(s), ${nf(r.rdo.par, 1)} parado(s) no RDO` : `${r.rdo.trab} dia(s) com viagem`, ...(ehCac ? [nf(r.viagens, 0), nf(r.volume, 0)] : [nf(r.horas, 1)]), nf(r.litros, 0), ''];
       if (body.length) P.tabela(head, body, { foot, fs: 8.5 }); else P.texto('Nenhum apontamento no RDO neste período.', { s: 9.5 });
-      const calc = t ? [['Dias no período', String(r.base)], [`Dias parados descontados${r.par !== r.rdo.par ? ` (RDO: ${r.rdo.par}; informado direto)` : ''}`, '− ' + nf(r.par, 1)], ['Dias pagos', nf(pagos(r), 1)]]
+      const calc = t ? [['Dias no período', String(r.base)], [`Dias parados descontados${r.par !== r.rdo.par ? ` (RDO: ${nf(r.rdo.par, 1)}; informado direto)` : ''}`, '− ' + nf(r.par, 1)], ['Dias pagos', nf(pagos(r), 1)]]
         : [['Dias com viagem', String(r.rdo.trab)], ['Viagens', nf(r.viagens, 0)]];
       P.tabela(['Cálculo da medição', 'Valor'], [...calc,
         ['Quantidade medida', `${nf(r.qtd, r.un === 'mês' ? 4 : 2)} ${r.un}`], ['Preço unitário', brl(r.vu)], ['Valor bruto', brl(total(r))],
