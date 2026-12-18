@@ -396,14 +396,103 @@ async function formCrud(cfg, row, depois, canW) {
 function temaAtual() { try { return localStorage.getItem('niemaia_tema'); } catch (e) { return null; } }
 const logoTema = () => document.documentElement.dataset.tema === 'escuro' ? LOGO_ESC : LOGO;
 function aplicarTema(t) {
-  const escuro = t ? t === 'escuro' : (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  const escuro = t ? t === 'escuro' : true;   /* padrão: tema escuro (asfalto), igual ao app da usina */
   document.documentElement.dataset.tema = escuro ? 'escuro' : 'claro';
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = escuro ? '#1A1B1F' : '#FFFFFF';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = escuro ? '#121417' : '#FFFFFF';
   document.querySelectorAll('img.logo').forEach(i => { i.src = logoTema(); });
   const b = document.getElementById('btTema'); if (b) { b.innerHTML = `<i class="ti ti-${escuro ? 'sun' : 'moon'}" aria-hidden="true"></i>`; b.setAttribute('aria-label', escuro ? 'Usar tema claro' : 'Usar tema escuro'); b.title = b.getAttribute('aria-label'); }
 }
 aplicarTema(temaAtual());
 const DIAS_RDO = 15;
+/* números que contam até o valor (elementos com data-conta="valor" e data-fmt="brl|brlMi|n0|n1") */
+function contar(raiz) {
+  const red = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fmt = (v, f) => f === 'brl' ? brl(v) : f === 'brlMi' ? (Math.abs(v) >= 1e6 ? 'R$ ' + nf(v / 1e6, 2) + ' mi' : brl(v)) : nf(v, f === 'n1' ? 1 : 0);
+  (raiz || document).querySelectorAll('[data-conta]').forEach(el => { const n = Number(el.dataset.conta) || 0, f = el.dataset.fmt, t0 = performance.now(), dur = red ? 0 : 1200;
+    const passo = t => { const k = dur ? Math.min(1, (t - t0) / dur) : 1; el.textContent = fmt(n * (1 - Math.pow(1 - k, 3)), f); if (k < 1) requestAnimationFrame(passo); }; requestAnimationFrame(passo); el.removeAttribute('data-conta'); });
+}
+/* ilustração da frente de pavimentação (desenho próprio, proporções reais: rolo tandem, vibroacabadora de esteiras, caçamba 6x4) */
+const SVG_FRENTE = `<svg class="scene" viewBox="0 0 1000 310" role="group" aria-label="Frente de pavimentação: caçamba basculando CBUQ na vibroacabadora, seguida pelo rolo tandem">
+<defs>
+ <linearGradient id="fCorpo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4048"/><stop offset="1" stop-color="#262a30"/></linearGradient>
+ <linearGradient id="fAco" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9edf1"/><stop offset=".45" stop-color="#9aa3ad"/><stop offset="1" stop-color="#5b636c"/></linearGradient>
+ <linearGradient id="fLar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a3d"/><stop offset="1" stop-color="#d64610"/></linearGradient>
+ <linearGradient id="fCbuq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2b2b"/><stop offset="1" stop-color="#0d0d0d"/></linearGradient>
+ <linearGradient id="fVidro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fd3ff" stop-opacity=".75"/><stop offset="1" stop-color="#3b5a73" stop-opacity=".7"/></linearGradient>
+ <g id="fRoda"><circle r="21" fill="#111"/><circle r="11" fill="#5b636c"/><circle r="4" fill="#222"/><path d="M0-11V11M-11 0H11" stroke="#31363c" stroke-width="2"/></g>
+</defs>
+<!-- pista: base imprimada à direita, CBUQ novo à esquerda -->
+<rect x="0" y="290" width="1000" height="20" fill="#16181b"/>
+<rect x="340" y="284" width="660" height="6" fill="#3a3530"/>
+<rect x="0" y="282" width="345" height="8" fill="url(#fCbuq)"/>
+<rect class="heat" x="210" y="276" width="135" height="6" fill="#f95414" opacity=".3"/>
+<line x1="0" y1="290" x2="1000" y2="290" stroke="#31363c" stroke-width="2"/>
+
+<!-- ROLO TANDEM (~4,6 m × 3,0 m; tambores Ø 1,2 m) -->
+<g class="peca" data-mod="equipamentos" tabindex="0" role="button" aria-label="Rolo tandem – Equipamentos">
+ <path d="M60 262 V232 H196 V262" fill="none" stroke="#31363c" stroke-width="10"/>
+ <rect x="44" y="214" width="76" height="34" rx="5" fill="url(#fCorpo)" stroke="#454b53"/>
+ <path d="M48 222h64M48 230h64M48 238h64" stroke="#454b53" stroke-width="2"/>
+ <rect x="150" y="218" width="64" height="30" rx="5" fill="url(#fCorpo)" stroke="#454b53"/>
+ <rect x="118" y="206" width="36" height="10" rx="2" fill="#31363c"/>
+ <rect x="44" y="244" width="170" height="7" fill="#f95414"/>
+ <path d="M126 206v-14h16l4 14" fill="#25292e" stroke="#454b53"/><rect x="124" y="186" width="20" height="6" rx="2" fill="#1c1f23"/>
+ <path d="M150 204l6-14" stroke="#8a929c" stroke-width="2"/><ellipse cx="157" cy="189" rx="6" ry="2" fill="#8a929c"/>
+ <path d="M112 208V152M164 208V152" stroke="#454b53" stroke-width="5"/>
+ <rect x="104" y="146" width="68" height="7" rx="2" fill="#f95414"/>
+ <circle cx="164" cy="142" r="4" fill="#ffc629" class="giro"/>
+ <g class="roda"><circle cx="60" cy="266" r="24" fill="url(#fAco)" stroke="#31363c"/><path d="M60 245v42M39 266h42M45 251l30 30M75 251l-30 30" stroke="#5b636c" stroke-width="2"/><circle cx="60" cy="266" r="6" fill="#31363c"/></g>
+ <g class="roda"><circle cx="196" cy="266" r="24" fill="url(#fAco)" stroke="#31363c"/><path d="M196 245v42M175 266h42M181 251l30 30M211 251l-30 30" stroke="#5b636c" stroke-width="2"/><circle cx="196" cy="266" r="6" fill="#31363c"/></g>
+</g>
+
+<!-- VIBROACABADORA de esteiras (~6,2 m com mesa; 3,8 m com capota) -->
+<g class="peca" data-mod="producao" tabindex="0" role="button" aria-label="Vibroacabadora – Produção">
+ <rect x="330" y="266" width="72" height="18" rx="2" fill="url(#fCorpo)" stroke="#454b53"/>
+ <rect x="330" y="262" width="72" height="5" fill="#f95414"/>
+ <path d="M402 272 L440 258" stroke="#454b53" stroke-width="6"/>
+ <rect x="418" y="214" width="150" height="46" rx="6" fill="url(#fCorpo)" stroke="#454b53"/>
+ <rect x="418" y="230" width="150" height="12" fill="#f95414"/>
+ <text x="493" y="240" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fff" letter-spacing="2" font-family="Manrope,sans-serif">NIEMAIA</text>
+ <rect x="440" y="200" width="90" height="16" rx="4" fill="#31363c" stroke="#454b53"/>
+ <path d="M520 200V176" stroke="#454b53" stroke-width="7"/>
+ <circle class="fm" cx="520" cy="172" r="7" fill="#c9ced4" opacity=".4"/><circle class="fm" cx="522" cy="172" r="6" fill="#c9ced4" opacity=".4" style="animation-delay:1.5s"/>
+ <rect x="392" y="208" width="40" height="8" rx="2" fill="#31363c"/>
+ <path d="M404 208v-14h16l4 14" fill="#25292e" stroke="#454b53"/>
+ <rect x="424" y="194" width="14" height="14" rx="2" fill="#454b53"/>
+ <path d="M396 208V140M462 214V140" stroke="#454b53" stroke-width="5"/>
+ <rect x="388" y="134" width="82" height="7" rx="2" fill="#f95414"/>
+ <circle cx="462" cy="130" r="4" fill="#ffc629" class="giro"/>
+ <path d="M568 222 L612 222 L622 244 L568 254 Z" fill="#31363c" stroke="#454b53"/>
+ <path d="M574 226 L610 226 L616 242 L574 250 Z" fill="url(#fCbuq)"/>
+ <circle cx="620" cy="268" r="7" fill="#454b53"/>
+ <rect x="432" y="260" width="132" height="28" rx="14" fill="#1c1f23" stroke="#454b53" stroke-width="3"/>
+ <rect class="esteira" x="436" y="263" width="124" height="22" rx="11" fill="none" stroke="#5b636c" stroke-width="3" stroke-dasharray="6 6"/>
+ <g class="roda"><circle cx="448" cy="274" r="9" fill="#31363c"/><path d="M448 266v16M440 274h16" stroke="#1c1f23" stroke-width="2"/></g>
+ <g class="roda"><circle cx="548" cy="274" r="9" fill="#31363c"/><path d="M548 266v16M540 274h16" stroke="#1c1f23" stroke-width="2"/></g>
+</g>
+
+<!-- CAÇAMBA BASCULANTE 6x4 (~8,5 m; cabine 3,2 m; rodas Ø 1,05 m) -->
+<g class="peca" data-mod="medicao" tabindex="0" role="button" aria-label="Caçamba basculante – Medição por viagem">
+ <rect x="652" y="244" width="338" height="9" rx="2" fill="#1f2328" stroke="#454b53"/>
+ <g transform="rotate(-24 660 242)">
+  <path d="M660 242 L660 186 L880 186 L880 242 Z" fill="url(#fLar)" stroke="#a8380c"/>
+  <path d="M672 194h196M672 214h196M672 234h196" stroke="#a8380c" stroke-width="2" opacity=".6"/>
+  <path d="M664 188 Q770 168 876 188 Z" fill="url(#fCbuq)"/>
+  <rect x="876" y="178" width="12" height="64" fill="#d64610"/>
+ </g>
+ <path d="M842 246 L812 176" stroke="#9aa3ad" stroke-width="7"/><path d="M842 246 L826 208" stroke="#454b53" stroke-width="9"/>
+ <g class="queda"><circle cx="640" cy="236" r="4" fill="#1a1a1a"/><circle cx="634" cy="226" r="3.5" fill="#1a1a1a"/><circle cx="646" cy="246" r="3" fill="#1a1a1a"/><circle cx="630" cy="242" r="3" fill="#1a1a1a"/></g>
+ <circle class="fm" cx="634" cy="214" r="9" fill="#e9edf1" opacity=".3"/><circle class="fm" cx="650" cy="210" r="7" fill="#e9edf1" opacity=".3" style="animation-delay:1.2s"/>
+ <path d="M902 248 V176 Q902 164 914 164 H964 Q976 164 980 176 L990 214 V248 Z" fill="url(#fLar)" stroke="#a8380c"/>
+ <path d="M944 172 H962 Q970 172 973 180 L980 210 H944 Z" fill="url(#fVidro)"/>
+ <rect x="912" y="174" width="24" height="30" rx="3" fill="url(#fVidro)"/>
+ <rect x="984" y="226" width="8" height="18" rx="2" fill="#31363c"/>
+ <rect x="896" y="168" width="5" height="40" fill="#454b53"/>
+ <g transform="translate(694 269)"><g class="roda"><use href="#fRoda"/></g></g>
+ <g transform="translate(748 269)"><g class="roda"><use href="#fRoda"/></g></g>
+ <g transform="translate(934 269)"><g class="roda"><use href="#fRoda"/></g></g>
+</g>
+</svg>`;
 /* categorias que podem ser lançadas à mão (combustível vem só dos abastecimentos) */
 const CAT_LANC = Object.fromEntries(Object.entries(L.categoria).filter(([k]) => k !== 'combustivel'));
 function diasSemRdo(datas, inicioObra) {

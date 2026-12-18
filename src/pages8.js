@@ -83,6 +83,9 @@ async function pgGeral(el) {
   const cores = COR_TOP[document.documentElement.dataset.tema === 'escuro' ? 'escuro' : 'claro'];
   const corO = i => cores[i % cores.length];
   el.innerHTML = `<div class="bar geral-bar"><span class="muted">${O.length} obra(s) · ${T.andamento} em andamento · dados de ${agora()}</span><span class="sp"></span><button id="gXls"><i class="ti ti-file-spreadsheet" aria-hidden="true"></i>Excel</button><button id="gPdf"><i class="ti ti-file-type-pdf" aria-hidden="true"></i>PDF</button></div>
+  <section class="banner"><div><div class="eyb">${O.length} obra(s)${D.ccs.length ? ' + ' + D.ccs.length + ' centro(s) de custo' : ''} · dados de ${agora()}</div><h2>Todas as obras em tempo real</h2>
+   <div class="hk"><div><span>Executado</span><b data-conta="${T.exec}" data-fmt="brlMi">${brlMi(T.exec)}</b></div><div><span>Medido aprovado</span><b data-conta="${T.medido}" data-fmt="brlMi">${brlMi(T.medido)}</b></div>${T.temCusto ? `<div><span>Custo real</span><b data-conta="${T.custo}" data-fmt="brlMi">${brlMi(T.custo)}</b></div>` : ''}</div>
+   <div class="hint">Passe o mouse ou toque numa máquina para ver o indicador.</div></div>${SVG_FRENTE}<div class="pt"></div></section>
   <div class="kpis hero">
    <div class="kpi"><span>Carteira contratada</span><b title="${brl(T.contrato)}">${brlMi(T.contrato)}</b><small>${O.length} contrato(s)${soma(O, x => x.aditivo) ? ' · aditivos ' + brl(soma(O, x => x.aditivo)) : ''}</small></div>
    <div class="kpi"><span>Executado</span><b title="${brl(T.exec)}">${brlMi(T.exec)}</b>${barra(T.execPct)}<small>${pct(T.execPct)} da carteira · preço da planilha</small></div>
@@ -98,7 +101,11 @@ async function pgGeral(el) {
   <div class="geral-obras">${O.map((x, i) => cardObraGeral(x, corO(i))).join('')}</div>
   ${cardsCentroCusto(D)}
   <div class="geral-abas"></div>`;
-  grafValores(O); grafProducao(O, meses, corO); grafPrazo(O);
+  grafValores(O); grafProducao(O, meses, corO); grafPrazo(O); contar(el);
+  { const bn = $('.banner', el), pt = $('.pt', bn), mesAt = meses[meses.length - 1];
+    const info = { equipamentos: ['RDOs aguardando aprovação', nf(soma(O, x => x.aguard), 0)], producao: ['Produção de ' + mesLbl(mesAt), brl(soma(O, x => x.prodUlt))], medicao: ['Executado a medir', brl(T.aMedir)] };
+    $$('.peca', bn).forEach(g => { const mostra = () => { const [t, v] = info[g.dataset.mod], r = g.getBoundingClientRect(), b = bn.getBoundingClientRect(); pt.innerHTML = `${h(t)}<b>${h(v)}</b>`; pt.style.left = (r.left + r.width / 2 - b.left) + 'px'; pt.style.top = (r.top - b.top) + 'px'; pt.style.opacity = 1; };
+      g.addEventListener('mouseenter', mostra); g.addEventListener('focus', mostra); g.addEventListener('click', mostra); g.addEventListener('mouseleave', () => pt.style.opacity = 0); g.addEventListener('blur', () => pt.style.opacity = 0); }); }
   $$('.go-abrir', el).forEach(b => b.onclick = async () => { try { await trocarObra(b.dataset.id, true); location.hash = '#' + b.dataset.dst; } catch (e) { erro(e); } });
   $('#gXls').onclick = () => exportarGeral('xlsx', O, T);
   $('#gPdf').onclick = () => exportarGeral('pdf', O, T);

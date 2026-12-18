@@ -8,7 +8,7 @@
   --r1:6px;--r2:8px;--r3:12px;--rf:999px;
   --t:180ms cubic-bezier(.2,.7,.3,1);
   --ease-out:cubic-bezier(0.23,1,0.32,1);--ease-io:cubic-bezier(0.77,0,0.175,1);
-  --fb:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--fh:var(--fb);
+  --fb:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--fh:var(--fb);
   /* claro */
   --fun:#F4F5F7;--sup:#FFFFFF;--sup2:#F8F9FB;--hov:#F1F3F5;--neu:#ECEEF1;
   --lin:#E2E5E9;--lin2:#EEF0F3;--lin-forte:#CDD1D7;
@@ -21,14 +21,15 @@
   color-scheme:light;
 }
 [data-tema="escuro"]{
-  --fun:#121316;--sup:#1A1B1F;--sup2:#202126;--hov:#25272C;--neu:#2A2C32;
-  --lin:#2E3036;--lin2:#26282D;--lin-forte:#3C3F46;
-  --txt:#E6E7EA;--txt2:#C9CBD0;--sec:#A3A7AF;--mut:#8C9099;
-  --lar:#F26B2A;--lar2:#FF8A4C;--larf:#3A2116;--on-pri:#16171A;--link:#FF8A4C;
-  --graf:#0D0E10;
-  --ok:#4CC38A;--okf:#163326;--av:#F0B44C;--avf:#3A2C12;--er:#FF6B5E;--erf:#3D1A17;--er-borda:#6B2A24;--az:#6EA8F0;--azf:#172A42;
-  --sh1:none;--sh2:0 1px 0 rgba(255,255,255,.03);--sh3:0 16px 40px rgba(0,0,0,.5);
-  --foco:0 0 0 3px rgba(242,107,42,.35);
+  /* paleta "asfalto" – mesma do app da usina */
+  --fun:#121417;--sup:#1c1f23;--sup2:#25292e;--hov:#2a2e33;--neu:#25292e;
+  --lin:rgba(255,255,255,.06);--lin2:rgba(255,255,255,.05);--lin-forte:rgba(255,255,255,.14);
+  --txt:#F2F3F5;--txt2:#c9ced4;--sec:#9aa3ad;--mut:#8a929c;
+  --lar:#f95414;--lar2:#ff7a3d;--larf:#3a2116;--on-pri:#FFFFFF;--link:#ff7a3d;
+  --graf:#0e1013;
+  --ok:#3ccf91;--okf:#123326;--av:#ffc629;--avf:#3a2f10;--er:#ff5c5c;--erf:#3d1a1a;--er-borda:#6b2a2a;--az:#6EA8F0;--azf:#172A42;
+  --sh1:none;--sh2:0 1px 0 rgba(255,255,255,.03) inset;--sh3:0 16px 40px rgba(0,0,0,.5);
+  --foco:0 0 0 3px rgba(249,84,20,.35);
   color-scheme:dark;
 }
 *{box-sizing:border-box;min-width:0}
@@ -530,3 +531,22 @@ details.card>summary h3{margin:0}
 .dz-f select{max-width:220px}
 .dz-al{max-height:300px;overflow:auto}
 .geral-cc-t{margin:var(--s5) 0 var(--s3);font-size:16px}.geral-cc-t small{font-weight:400;font-size:12px;margin-left:var(--s2)}
+
+/* ===== layout novo (18/12/2026): cards arredondados, banner animado, números que contam ===== */
+[data-tema="escuro"] .card,[data-tema="escuro"] .kpi,[data-tema="escuro"] .tw{border-radius:16px;background:rgba(28,31,35,.85)}
+[data-tema="escuro"] .side{background-color:#0e1013}
+[data-tema="escuro"] h1,[data-tema="escuro"] .kpi b{font-weight:800;letter-spacing:-.02em}
+.kpi b{font-weight:700}
+.banner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:var(--s4);align-items:center;padding:26px 28px;margin-bottom:var(--s4);border-radius:18px;overflow:hidden;position:relative;color:#c9ced4;
+  background:radial-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/7px 7px,linear-gradient(120deg,#1c1f23,#141619);border:1px solid rgba(255,255,255,.06)}
+.banner .eyb{font-size:12px;color:#8a929c;font-weight:600}
+.banner h2{color:#fff;font-size:clamp(26px,3vw,40px);line-height:1.05;margin:8px 0 18px;font-weight:800;letter-spacing:-.02em}
+.banner .hk{display:flex;gap:28px;flex-wrap:wrap}.banner .hk span{font-size:12px;color:#8a929c;display:block}.banner .hk b{color:#fff;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.banner .hint{font-size:12px;color:#8a929c;margin-top:14px}
+.banner .scene{width:100%;height:auto}
+.banner .pt{position:absolute;pointer-events:none;background:#0e1013;border:1px solid rgba(249,84,20,.45);border-radius:10px;padding:6px 10px;font-size:12px;color:#fff;transform:translate(-50%,-110%);opacity:0;transition:opacity .15s;white-space:nowrap}
+.banner .pt b{display:block;font-size:15px}
+.peca{cursor:pointer;transition:filter .2s;outline:none}.peca:hover,.peca:focus-visible{filter:drop-shadow(0 0 10px rgba(249,84,20,.75)) brightness(1.15)}
+@keyframes rodar{to{transform:rotate(360deg)}}@keyframes fumaca{0%{transform:translateY(0) scale(.6);opacity:0}30%{opacity:.5}100%{transform:translateY(-40px) scale(1.7);opacity:0}}@keyframes calor{0%,100%{opacity:.2}50%{opacity:.55}}@keyframes est{to{stroke-dashoffset:-24}}@keyframes cai{0%{transform:translateY(-14px);opacity:0}30%{opacity:1}100%{transform:translateY(18px);opacity:0}}@keyframes pisca{50%{opacity:.25}}
+.banner .roda{animation:rodar 3s linear infinite;transform-box:fill-box;transform-origin:center}.banner .fm{animation:fumaca 3s ease-out infinite;transform-box:fill-box;transform-origin:center}.banner .heat{animation:calor 2.4s ease-in-out infinite}.banner .esteira{animation:est 1.6s linear infinite}.banner .queda{animation:cai 1.1s linear infinite}.banner .giro{animation:pisca 1s steps(1) infinite}
+@media(max-width:900px){.banner{grid-template-columns:minmax(0,1fr);padding:20px}}
