@@ -2135,7 +2135,7 @@ async function pgProducao(el) {
   el.innerHTML = '<div class="cb-crud"></div><div class="cb-rdo"></div>';
   const elR = $('.cb-rdo', el);
   elR.innerHTML = `<div class="card" style="margin-top:var(--s4)"><div class="card-h"><h3>CBUQ lançado pelos RDOs (${rdoCb.length})</h3><span class="muted">${nf(rdoT, 2)} t</span></div>
-   <p class="muted" style="margin-top:0">Vem dos RDOs aprovados, pela memória de cálculo, e já conta na medição e no avanço. Para corrigir, edite o RDO. Os tickets da balança podem ser lançados na tabela acima.</p>
+   <p class="muted" style="margin-top:0">Vem dos RDOs aprovados, pela memória de cálculo, e já conta na medição e no avanço. Para corrigir, edite o RDO. Os tickets da balança podem ser lançados na tabela acima: em dia que já tem CBUQ do RDO, grave só os tickets/balança, com área 0, para não contar duas vezes.</p>
    ${rdoCb.length ? `<div class="tw"><table class="grid"><thead><tr><th>Data</th><th>Rua / local</th><th>Lado</th><th>Item</th><th class="n">CBUQ (t)</th><th>Observação</th></tr></thead><tbody>${rdoCb.map(x => `<tr><td data-l="Data">${dt(x.data)}</td><td data-l="Local">${h(x.local || '')}</td><td data-l="Lado">${h(x.lado || '')}</td><td data-l="Item">${h((itM[x.orcamento_item_id] || {}).codigo || (itM[x.orcamento_item_id] || {}).item || '')}</td><td class="n" data-l="CBUQ (t)">${nf(x.quantidade, 2)}</td><td data-l="Obs.">${h(x.observacao || '')}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="4">Total</td><td class="n">${nf(rdoT, 2)}</td><td></td></tr></tfoot></table></div>` : '<p class="muted">Nenhum CBUQ nos RDOs aprovados desta obra.</p>'}</div>`;
   await crud($('.cb-crud', el), {
     table: 'producao_cbuq', title: 'Produção de CBUQ', doc: 'PRODUCAO_CBUQ', order: 'data', asc: false, write: 'campo', paisagem: true,
@@ -2156,7 +2156,7 @@ async function pgProducao(el) {
       const a = g('area') || 0, t = a * (g('espessura') ?? 0.05) * (g('densidade') ?? 2.4), tipo = $('#f_tipo_area', box).value, tx = imprimaTipo(tipo) ? 1.10 : 0.50, bal = g('massa_balanca');
       info.textContent = `Massa teórica: ${nf(t, 3)} t · Ligante previsto: ${nf(a * tx, 1)} l (${imprimaTipo(tipo) ? 'imprimação 1,10' : 'RR-1C 0,50'} l/m²)${bal ? ` · Balança × teórica: ${nf(100 * (bal - t) / (t || 1), 1)}%` : ''}`;
     },
-    antesSalvar: v => { if (!v.orcamento_item_id) { const it = itens.find(i => i.tipo_area === v.tipo_area && ehCbuq(i)) || itens.find(ehCbuq); if (it) v.orcamento_item_id = it.id; } },
+    antesSalvar: v => { const doRdo = soma(rdoCb.filter(x => x.data === v.data), x => x.quantidade); if (doRdo > 0 && Number(v.area) > 0 && confirm(`Já há ${nf(doRdo, 2)} t de CBUQ do RDO em ${dt(v.data)}, que já contam na medição.\n\nOK = gravar só os tickets/balança (área 0, não soma de novo).\nCancelar = gravar com a área (soma na medição).`)) { v.area = 0; v.comprimento = null; v.largura = null; } if (!v.orcamento_item_id) { const it = itens.find(i => i.tipo_area === v.tipo_area && ehCbuq(i)) || itens.find(ehCbuq); if (it) v.orcamento_item_id = it.id; } },
     resumo: (b, rows) => {
       const tipos = Object.keys(L.tipo_area);
       const lin = tipos.map(t => { const r = rows.filter(x => x.tipo_area === t), cb = r.filter(x => num(x.massa_balanca) !== null), ca = r.filter(x => num(x.ligante_aplicado_l) !== null); const contr = soma(itens.filter(i => i.tipo_area === t && ehCbuq(i)), i => i.quantidade);
