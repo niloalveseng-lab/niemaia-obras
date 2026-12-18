@@ -15,6 +15,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.1/echarts.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
 /* =========================================================
@@ -984,13 +985,6 @@ function aplicarTema(t) {
 }
 aplicarTema(temaAtual());
 const DIAS_RDO = 15;
-/* números que contam até o valor (elementos com data-conta="valor" e data-fmt="brl|brlMi|n0|n1") */
-function contar(raiz) {
-  const red = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const fmt = (v, f) => f === 'brl' ? brl(v) : f === 'brlMi' ? (Math.abs(v) >= 1e6 ? 'R$ ' + nf(v / 1e6, 2) + ' mi' : brl(v)) : nf(v, f === 'n1' ? 1 : 0);
-  (raiz || document).querySelectorAll('[data-conta]').forEach(el => { const n = Number(el.dataset.conta) || 0, f = el.dataset.fmt, t0 = performance.now(), dur = red ? 0 : 1200;
-    const passo = t => { const k = dur ? Math.min(1, (t - t0) / dur) : 1; el.textContent = fmt(n * (1 - Math.pow(1 - k, 3)), f); if (k < 1) requestAnimationFrame(passo); }; requestAnimationFrame(passo); el.removeAttribute('data-conta'); });
-}
 /* ilustração da frente de pavimentação (desenho próprio, proporções reais: rolo tandem, vibroacabadora de esteiras, caçamba 6x4) */
 const SVG_FRENTE = `<svg class="scene" viewBox="0 0 1000 310" role="group" aria-label="Frente de pavimentação: caçamba basculando CBUQ na vibroacabadora, seguida pelo rolo tandem">
 <defs>
@@ -1090,9 +1084,71 @@ function barra(v, prev) {
 const cor = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 function grafico(canvas, cfg) {
   if (!canvas) return null;
+  if (window.echarts) { try { return graficoE(canvas, cfg); } catch (e) { console.error('ECharts', e); } }
   if (window.Chart) { Chart.defaults.color = cor('--sec'); Chart.defaults.borderColor = cor('--lin2'); Chart.defaults.font.family = 'Inter, system-ui, sans-serif'; Chart.defaults.locale = 'pt-BR'; }
   if (!window.Chart) { const p = canvas.parentNode; if (p) p.style.height = 'auto'; if (p) p.innerHTML = '<p class="muted">Gráfico indisponível: a biblioteca de gráficos não carregou (verifique a conexão e recarregue).</p>'; return null; }
   const ch = new Chart(canvas, cfg); S.charts.push(ch); return ch;
+}
+/* ECharts: mesmo formato de configuração do Chart.js (datasets/options), convertido aqui.
+   Assim as telas não mudam; só o desenho (animação, tooltip e visual do app da usina). */
+function graficoE(canvas, cfg) {
+  const box = document.createElement('div'); box.className = 'ech'; box.style.cssText = 'width:100%;height:100%';
+  const op = cfg.options || {}, pl = op.plugins || {}, sc = op.scales || {}, tipoG = cfg.type, horiz = op.indexAxis === 'y';
+  const labels = (cfg.data && cfg.data.labels) || [], dss = (cfg.data && cfg.data.datasets) || [];
+  const txt = cor('--sec'), lin = cor('--lin2'), escuro = document.documentElement.dataset.tema === 'escuro';
+  const red = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mapCor = c => { if (typeof c !== 'string') return c; const t = c.trim().toLowerCase(); if (escuro && (t === cor('--txt').toLowerCase())) return '#8a929c'; return c; };
+  const fmtEixo = ax => ax && ax.ticks && ax.ticks.callback ? (v => ax.ticks.callback(v)) : (v => typeof v === 'number' ? nf(v, Math.abs(v) < 10 && v % 1 ? 1 : 0) : v);
+  const tt = pl.tooltip || {}, cb = tt.callbacks || {};
+  const ctx = (ds, i, v) => ({ dataset: ds, dataIndex: i, label: labels[i], raw: v, parsed: tipoG === 'doughnut' ? v : (horiz ? { x: v, y: i } : { x: i, y: v }), chart: null });
+  const base = { animationDuration: red ? 0 : 900, animationEasing: 'cubicOut', textStyle: { fontFamily: 'Manrope, system-ui, sans-serif', color: txt },
+    backgroundColor: 'transparent', grid: { left: 8, right: 16, top: pl.title && pl.title.display ? 34 : 14, bottom: pl.legend && pl.legend.display === false ? 6 : 40, containLabel: true } };
+  if (pl.title && pl.title.display) base.title = { text: pl.title.text, left: 0, top: 0, textStyle: { color: txt, fontSize: 12.5, fontWeight: 500 } };
+  const leg = pl.legend && pl.legend.display === false ? null : { type: 'scroll', bottom: 0, icon: 'roundRect', itemWidth: 10, itemHeight: 10, textStyle: { color: txt, fontSize: 12 } };
+  const tipBox = { backgroundColor: escuro ? '#0e1013' : '#fff', borderColor: escuro ? 'rgba(249,84,20,.45)' : cor('--lin'), textStyle: { color: escuro ? '#fff' : cor('--txt'), fontSize: 12 }, extraCssText: 'border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35)' };
+  let O;
+  if (tipoG === 'doughnut') {
+    const ds = dss[0] || { data: [] };
+    O = Object.assign(base, { legend: leg, tooltip: Object.assign({ trigger: 'item', formatter: p => cb.label ? h(cb.label(ctx(ds, p.dataIndex, p.value))) : `${h(p.name)}: ${nf(p.value)}` }, tipBox),
+      series: [{ type: 'pie', radius: [op.cutout || '60%', '82%'], center: ['50%', '45%'], itemStyle: { borderColor: cor('--sup'), borderWidth: 2, borderRadius: 4 }, label: { show: false },
+        data: labels.map((l, i) => ({ name: l, value: ds.data[i], itemStyle: { color: Array.isArray(ds.backgroundColor) ? ds.backgroundColor[i] : ds.backgroundColor } })) }] });
+  } else {
+    const cat = { type: 'category', data: labels, axisTick: { show: false }, axisLine: { lineStyle: { color: lin } }, axisLabel: { color: txt, fontSize: 11, hideOverlap: true }, splitLine: { show: false } };
+    const vAx = horiz ? sc.x : sc.y, cAx = horiz ? sc.y : sc.x;
+    const val = { type: 'value', min: vAx && vAx.min, max: vAx && vAx.max, axisLabel: { color: txt, fontSize: 11, formatter: fmtEixo(vAx), hideOverlap: true }, splitNumber: horiz ? 3 : 5, splitLine: { lineStyle: { color: lin } },
+      name: vAx && vAx.title && vAx.title.display ? vAx.title.text : '', nameTextStyle: { color: txt, fontSize: 11 } };
+    if (vAx && vAx.display === false) Object.assign(val, { show: false }); if (cAx && cAx.display === false) Object.assign(cat, { show: false });
+    const empilha = (sc.x && sc.x.stacked) || (sc.y && sc.y.stacked);
+    const unicaBarra = dss.length === 1 && (dss[0].type || tipoG) === 'bar' && !horiz && typeof dss[0].backgroundColor === 'string' && dss[0].backgroundColor.trim().toLowerCase() === cor('--lar').toLowerCase();
+    const series = dss.map(ds => {
+      const t = ds.type || tipoG, bg = ds.backgroundColor, bc = mapCor(ds.borderColor || bg);
+      const s = { name: ds.label || '', data: ds.data.map(v => v === undefined ? null : v), emphasis: { focus: 'series' } };
+      if (t === 'bar') {
+        Object.assign(s, { type: 'bar', barMaxWidth: ds.maxBarThickness || 28, stack: empilha ? (ds.stack || 's') : undefined, itemStyle: { borderRadius: horiz ? [0, 4, 4, 0] : (empilha ? 2 : [4, 4, 0, 0]), color: Array.isArray(bg) ? undefined : mapCor(bg) } });
+        if (Array.isArray(bg)) s.data = ds.data.map((v, i) => ({ value: v, itemStyle: { color: mapCor(bg[i]) } }));
+        else if (unicaBarra) s.data = ds.data.map((v, i) => ({ value: v, itemStyle: { color: i === ds.data.length - 1 ? '#f95414' : (escuro ? '#6b4a3d' : '#f6a77f') } }));
+        s.animationDelay = i => red ? 0 : i * 25;
+      } else {
+        const pts = ds.showLine === false;
+        Object.assign(s, { type: pts ? 'scatter' : 'line', smooth: ds.tension ? .3 : false, step: ds.stepped ? 'end' : false, connectNulls: !!ds.spanGaps, showSymbol: pts || (ds.pointRadius ?? 3) > 0,
+          symbolSize: pts ? (ds.pointRadius || 6) * 2 : (ds.pointRadius || 3) * 2, lineStyle: { color: bc, width: ds.borderWidth || 2, type: ds.borderDash ? 'dashed' : 'solid' }, itemStyle: { color: bc } });
+        if (!ds.borderDash && !pts && dss.length <= 2 && tipoG === 'line') s.areaStyle = { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: /^#[0-9a-f]{6}$/i.test(bc) ? bc + '55' : 'rgba(249,84,20,.3)' }, { offset: 1, color: 'rgba(0,0,0,0)' }] } };
+      }
+      return s;
+    });
+    const fmtTip = ps => { if (!Array.isArray(ps)) ps = [ps]; const i = ps[0].dataIndex; let out = `<b>${h(labels[i] ?? '')}</b>`;
+      ps.forEach(p => { const ds = dss[p.seriesIndex], v = Array.isArray(p.value) ? p.value[1] : p.value; const c = ctx(ds, i, v);
+        if (tt.filter && !tt.filter(c)) return; if (v === null || v === undefined) return;
+        out += `<br>${p.marker}${h(cb.label ? cb.label(c) : (ds.label ? ds.label + ': ' : '') + nf(v))}`; });
+      if (cb.footer) out += `<br><b>${h(cb.footer(ps.map(p => ({ dataIndex: p.dataIndex }))))}</b>`; return out; };
+    O = Object.assign(base, { legend: leg && dss.length > 1 ? leg : null, tooltip: Object.assign({ trigger: 'axis', axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(249,84,20,.08)' } }, formatter: fmtTip, confine: true }, tipBox),
+      xAxis: horiz ? val : cat, yAxis: horiz ? Object.assign(cat, { inverse: true }) : val, series });
+    if (!O.legend) O.grid.bottom = 6;
+  }
+  canvas.replaceWith(box); const ins = echarts.init(box, null, { renderer: 'canvas' }); ins.setOption(O);
+  if (op.onClick) { ins.on('click', () => op.onClick()); ins.getZr().setCursorStyle && (box.style.cursor = 'pointer'); }
+  const ro = new ResizeObserver(() => ins.resize()); ro.observe(box);
+  const ch = { destroy() { ro.disconnect(); ins.dispose(); }, ins }; S.charts.push(ch); return ch;
 }
 /* comprovantes / anexos de registros */
 async function subirAnexo(bucket, tabela, id, file, obraId) {
