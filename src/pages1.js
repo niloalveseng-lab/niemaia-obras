@@ -158,27 +158,12 @@ function alertas(D, K) {
   return a;
 }
 
-/* ---- Painel: velocímetro físico x prazo, tanque do comboio e mini gráficos (layout 18/12/2026) ---- */
+/* ---- Painel: tanque do comboio e mini gráficos (layout 18/12/2026) ---- */
 function spark(vals) {
   const a = vals.map(v => Number(v) || 0); if (a.length < 2) return '';
   const mx = Math.max(...a), mn = Math.min(...a), w = 200, hh = 26;
   const p = a.map((v, i) => `${(i / (a.length - 1) * w).toFixed(1)},${(hh - 3 - (v - mn) / (mx - mn || 1) * (hh - 6)).toFixed(1)}`).join(' ');
   return `<svg class="spark" viewBox="0 0 ${w} ${hh}" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,${hh} ${p} ${w},${hh}" fill="rgba(249,84,20,.13)"/><polyline points="${p}" fill="none" stroke="#f95414" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
-}
-function velocimetro(fis, prazo, prev) {
-  const cx = 120, cy = 124, R = 92, cl = v => Math.max(0, Math.min(100, Number(v) || 0)) / 100;
-  const pt = (a, r) => [cx - r * Math.cos(Math.PI * a), cy - r * Math.sin(Math.PI * a)];
-  const arco = (a1, r) => { const [x0, y0] = pt(0, r), [x1, y1] = pt(a1, r); return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
-  const marca = v => { const [x0, y0] = pt(cl(v), R - 14), [x1, y1] = pt(cl(v), R + 11); return `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#c9ced4" stroke-width="3" stroke-dasharray="3 2"/>`; };
-  const ang = -90 + 180 * cl(fis);
-  return `<svg class="gauge" viewBox="0 0 240 140" role="img" aria-label="Físico ${pct(fis)}; prazo decorrido ${prazo === null ? 'a preencher' : pct(prazo)}">
-   <path d="${arco(1, R)}" stroke="var(--neu)" stroke-width="16" fill="none" stroke-linecap="round"/>
-   ${prazo !== null && prazo > 0 ? `<path d="${arco(cl(prazo), R)}" stroke="#8a929c" stroke-width="16" fill="none" stroke-linecap="round"/>` : ''}
-   ${fis > 0 ? `<path d="${arco(cl(fis), R - 22)}" stroke="#f95414" stroke-width="8" fill="none" stroke-linecap="round"/>` : ''}
-   ${prev !== null && prev !== undefined ? marca(prev) : ''}
-   <g class="ponteiro" style="transform-origin:${cx}px ${cy}px;transform:rotate(-90deg);transition:transform 1.4s cubic-bezier(.2,.7,.3,1)" data-ang="${ang.toFixed(1)}"><line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - R + 24}" stroke="var(--txt)" stroke-width="3" stroke-linecap="round"/></g>
-   <circle cx="${cx}" cy="${cy}" r="7" fill="#f95414"/>
-   <text x="${cx - R}" y="${cy + 14}" fill="var(--mut)" font-size="10" text-anchor="middle">0</text><text x="${cx + R}" y="${cy + 14}" fill="var(--mut)" font-size="10" text-anchor="middle">100</text></svg>`;
 }
 function tanqueSVG(fr) {
   const f = Math.max(0, Math.min(1, fr)), y = 26 + 84 * (1 - f);
@@ -214,7 +199,6 @@ async function pgPainel(el) {
    <div class="kpi"><span>Saldo do contrato</span><b>${sub(K.saldo, brl(K.saldo))}</b><small>contrato ${K.valorContr ? brl(K.valorContr) : '–'}${K.aditivo ? ' (aditivos ' + brl(K.aditivo) + ')' : ''}</small></div>
   </div>
   <div class="painel-vis">
-   <div class="card">${velocimetro(K.fisItens, K.prazoDias ? K.prazoPct : null, K.prevHoje)}<div><h3>Físico × prazo</h3><div class="gl"><span><i style="background:#f95414"></i>Físico <b>${pct(K.fisItens)}</b></span><span><i style="background:#8a929c"></i>Prazo decorrido <b>${K.prazoDias ? pct(K.prazoPct) : 'a preencher'}</b></span>${K.prevHoje !== null && K.prevHoje !== undefined ? `<span><i style="background:transparent;border:2px dashed #c9ced4"></i>Previsto hoje <b>${pct(K.prevHoje)}</b></span>` : ''}</div><p class="muted">${K.prazoDias && num(K.fisItens) !== null ? (K.prazoPct - K.fisItens > 0 ? `Físico ${nf(K.prazoPct - K.fisItens, 1)} p.p. abaixo do prazo decorrido.` : 'Físico à frente do prazo decorrido.') : 'Informe a OS e o prazo da obra para comparar.'}</p></div></div>
    <div class="card" id="tqCard"><p class="muted">Carregando o tanque do comboio…</p></div>
   </div>
   ${htmlTop5(T5, K)}
@@ -228,7 +212,6 @@ async function pgPainel(el) {
   <div class="painel-abas"></div>
   <details class="card"><summary><h3 style="display:inline">Itens do contrato (${D.itens.length})</h3></summary><div class="tw"><table class="grid"><thead><tr><th>Descrição</th><th>Un</th><th class="n">Contratado</th><th class="n">Executado</th><th class="n">%</th><th class="n">Medido</th><th class="n">Saldo</th></tr></thead><tbody>${D.itens.map(i => `<tr><td>${h(i.descricao)}</td><td>${h(i.unidade)}</td><td class="n">${nf(i.qtd_contratada)}</td><td class="n">${nf(i.qtd_executada)}</td><td class="n">${pct(i.perc_executado)}</td><td class="n">${nf(i.qtd_medida_total)}</td><td class="n">${nf(i.qtd_saldo)}</td></tr>`).join('') || '<tr><td colspan="7" class="vazio">Orçamento sem itens. Importe a planilha vencedora em Orçamento.</td></tr>'}</tbody></table></div></details>`;
   graficosTop5(T5); contar($('.top5', el));
-  setTimeout(() => el.querySelectorAll('.ponteiro').forEach(g => g.style.transform = `rotate(${g.dataset.ang}deg)`), 80);
   tanqueComboio().then(t => {
     const c = $('#tqCard', el); if (!c) return;
     if (!t) { c.innerHTML = `<div><h3>Tanque do comboio</h3><p class="muted">Nenhuma entrada de diesel com destino a um comboio nesta obra.</p></div>`; return; }
